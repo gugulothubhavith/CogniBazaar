@@ -107,7 +107,7 @@ campaigns, and advertising) built into the core rather than bolted on.
 ## 🎨 The brand
 
 <div align="center">
-  <img src="./assets/logo.svg" alt="CogniBazaar logo" width="420" />
+  <img src="https://raw.githubusercontent.com/gugulothubhavith/CogniBazaar/a79b1bc/assets/logo.svg" alt="CogniBazaar logo" width="420" />
 </div>
 
 ### Name
