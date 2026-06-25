@@ -3,7 +3,7 @@
 <br />
 
 <h1 align="center">
-  <img src="https://raw.githubusercontent.com/gugulothubhavith/CogniBazaar/assets/assets/logo.svg" alt="CogniBazaar — The Intelligent B2B2C Commerce Platform" width="560" />
+  <img src="https://raw.githubusercontent.com/gugulothubhavith/CogniBazaar/a79b1bc/assets/logo.svg" alt="CogniBazaar — The Intelligent B2B2C Commerce Platform" width="560" />
 </h1>
 
 ### The Intelligent B2B2C Commerce Platform
@@ -743,7 +743,7 @@ For **partnerships, demos, investment, or commercial licensing**:
 
 <br />
 
-<img src="https://raw.githubusercontent.com/gugulothubhavith/CogniBazaar/assets/assets/logo.svg" alt="CogniBazaar" width="320" />
+<img src="https://raw.githubusercontent.com/gugulothubhavith/CogniBazaar/a79b1bc/assets/logo.svg" alt="CogniBazaar" width="320" />
 
 **CogniBazaar** — _The intelligent B2B2C commerce platform._
 
