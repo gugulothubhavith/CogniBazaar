@@ -21,10 +21,8 @@
 !/LICENSE
 !/SECURITY.md
 
-# 3) Optional: marketing / README media. Create an `assets/` folder for
-#    screenshots, logos, and diagrams you want shown on the public repo.
-!/assets/
-!/assets/**
+# 3) (Optional: marketing / README media excluded in this branch)
+#    We host the logo on a separate 'assets' branch.
 
 # -----------------------------------------------------------------------------
 #  Everything below is implicitly hidden by rule (1). Listed here only as a

@@ -3,7 +3,7 @@
 <br />
 
 <h1 align="center">
-  <img src="./assets/logo.svg" alt="CogniBazaar — The Intelligent B2B2C Commerce Platform" width="560" />
+  <img src="https://raw.githubusercontent.com/gugulothubhavith/CogniBazaar/assets/assets/logo.svg" alt="CogniBazaar — The Intelligent B2B2C Commerce Platform" width="560" />
 </h1>
 
 ### The Intelligent B2B2C Commerce Platform
