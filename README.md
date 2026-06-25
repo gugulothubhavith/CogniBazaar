@@ -17,6 +17,10 @@ conversion, and intelligence, from a single type-safe monorepo.
 
 <br />
 
+<img src="https://raw.githubusercontent.com/gugulothubhavith/CogniBazaar/7cc4bdd8b009ba9fd4f2cb515a8256317355803d/assets/image.png" alt="CogniBazaar Application" width="840" />
+
+<br />
+
 [![Status](https://img.shields.io/badge/status-active%20development-2ea44f?style=for-the-badge)](#-roadmap)
 [![Surfaces](https://img.shields.io/badge/surfaces-web%20·%20desktop%20·%20mobile-4F46E5?style=for-the-badge)](#-platform-surfaces)
 [![AI](https://img.shields.io/badge/AI-native-F59E0B?style=for-the-badge)](#-ai-native-commerce)
