@@ -743,7 +743,7 @@ For **partnerships, demos, investment, or commercial licensing**:
 
 <br />
 
-<img src="./assets/logo.svg" alt="CogniBazaar" width="320" />
+<img src="https://raw.githubusercontent.com/gugulothubhavith/CogniBazaar/assets/assets/logo.svg" alt="CogniBazaar" width="320" />
 
 **CogniBazaar** — _The intelligent B2B2C commerce platform._
 
