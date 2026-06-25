@@ -693,9 +693,7 @@ documentation and presentation materials:
 CogniBazaar/  (public showcase)
 ├── README.md      ← you are here
 ├── LICENSE        ← proprietary license
-├── SECURITY.md    ← responsible-disclosure policy
-└── assets/
-    └── logo.svg   ← brand mark
+└── SECURITY.md    ← responsible-disclosure policy
 ```
 
 The full platform — `apps/` (web, admin, api), `packages/` (ui, db, types,
