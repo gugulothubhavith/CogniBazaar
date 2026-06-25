@@ -1,0 +1,44 @@
+# =============================================================================
+#  CogniBazaar — PUBLIC SHOWCASE REPOSITORY
+# -----------------------------------------------------------------------------
+#  STRATEGY: deny-by-default. We ignore EVERYTHING, then explicitly allow only
+#  the handful of files that are safe to publish. All proprietary source code,
+#  configuration, infrastructure, datasets, internal docs, and planning stay
+#  PRIVATE and are never committed or pushed to GitHub.
+#
+#  WARNING: Do NOT add source folders here individually — the wildcard below
+#  already hides them. To publish a NEW file publicly, add an explicit `!` rule.
+# =============================================================================
+
+# 1) Ignore every file and folder at every level of the tree.
+*
+
+# 2) Re-include ONLY the public-facing showcase files.
+#    (Git ignores a directory wholesale, so each allowed path is un-ignored
+#     explicitly; for nested paths the parent dir must be un-ignored too.)
+!/.gitignore
+!/README.md
+!/LICENSE
+!/SECURITY.md
+
+# 3) Optional: marketing / README media. Create an `assets/` folder for
+#    screenshots, logos, and diagrams you want shown on the public repo.
+!/assets/
+!/assets/**
+
+# -----------------------------------------------------------------------------
+#  Everything below is implicitly hidden by rule (1). Listed here only as a
+#  human-readable manifest of what stays PROPRIETARY and PRIVATE:
+#
+#    apps/            web storefront, admin control plane, NestJS API
+#    packages/        ui, db (Prisma schema/migrations), types, config, brand
+#    ai-training/     model fine-tuning kit + datasets
+#    desktop/         Tauri (Windows / macOS) targets
+#    mobile/          Expo / React Native (Android / iOS) targets
+#    deploy/          Docker, Kubernetes, infrastructure manifests
+#    docs/            architecture, DB/ER, API, security, deployment, demo creds
+#    e2e/             end-to-end test suites
+#    .github/         CI/CD workflows
+#    PLAN.md          internal roadmap + production-readiness audit (SENSITIVE)
+#    docker-compose.yml, *.json configs, lockfiles, .env files, secrets
+# -----------------------------------------------------------------------------
