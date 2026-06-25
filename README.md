@@ -126,8 +126,7 @@ of commerce that *thinks*.
 ### Logo
 
 The mark pairs a **shopping bag** (commerce) with a **spark** (cognition / AI),
-set in the brand gradient. It is provided as a crisp, scalable
-[SVG](./assets/logo.svg) and reads cleanly on both light and dark backgrounds.
+set in the brand gradient. It is provided as a crisp, scalable-logo and reads cleanly on both light and dark backgrounds.
 
 ### Color palette
 
