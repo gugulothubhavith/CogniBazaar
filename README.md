@@ -3,7 +3,7 @@
 <br />
 
 <h1 align="center">
-  <img src="https://raw.githubusercontent.com/gugulothubhavith/CogniBazaar/a79b1bc/assets/logo.svg" alt="CogniBazaar — The Intelligent B2B2C Commerce Platform" width="560" />
+  <img src="https://raw.githubusercontent.com/gugulothubhavith2005/CogniBazaar/assets/assets/logo.svg" alt="CogniBazaar — The Intelligent B2B2C Commerce Platform" width="560" />
 </h1>
 
 ### The Intelligent B2B2C Commerce Platform
@@ -17,7 +17,7 @@ conversion, and intelligence, from a single type-safe monorepo.
 
 <br />
 
-<img src="https://raw.githubusercontent.com/gugulothubhavith/CogniBazaar/7cc4bdd8b009ba9fd4f2cb515a8256317355803d/assets/image.png" alt="CogniBazaar Application" width="840" />
+<img src="https://raw.githubusercontent.com/gugulothubhavith2005/CogniBazaar/assets/assets/image.png" alt="CogniBazaar Application" width="840" />
 
 <br />
 
