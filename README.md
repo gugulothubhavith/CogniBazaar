@@ -111,7 +111,7 @@ campaigns, and advertising) built into the core rather than bolted on.
 ## 🎨 The brand
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/gugulothubhavith/CogniBazaar/a79b1bc/assets/logo.svg" alt="CogniBazaar logo" width="420" />
+  <img src="https://raw.githubusercontent.com/gugulothubhavith2005/CogniBazaar/assets/assets/logo.svg" alt="CogniBazaar logo" width="420" />
 </div>
 
 ### Name
@@ -746,7 +746,7 @@ For **partnerships, demos, investment, or commercial licensing**:
 
 <br />
 
-<img src="https://raw.githubusercontent.com/gugulothubhavith/CogniBazaar/a79b1bc/assets/logo.svg" alt="CogniBazaar" width="320" />
+<img src="https://raw.githubusercontent.com/gugulothubhavith2005/CogniBazaar/assets/assets/logo.svg" alt="CogniBazaar" width="320" />
 
 **CogniBazaar** — _The intelligent B2B2C commerce platform._
 
