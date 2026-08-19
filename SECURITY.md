@@ -1,103 +1,72 @@
-<div align="center">
+# 🛡️ Enterprise Security Policy & Best Practices
 
-# 🔐 Security Policy — CogniBazaar
+At **CogniBazaar**, security is not an afterthought; it is woven into the fabric of our architecture. From Kubernetes orchestration to Rust memory safety, we operate under a strict **Zero-Trust** security model. We are committed to protecting the data privacy of our B2C consumers, the proprietary information of our B2B vendors, and the overall integrity of the platform.
 
-**We take the security of CogniBazaar and its users seriously.**
-
-</div>
+This document outlines our supported versions, the vulnerability disclosure process, and the core security principles enforced across our infrastructure, APIs, and AI models.
 
 ---
 
-## Scope
+## ✅ Supported Versions
 
-CogniBazaar is a hosted, proprietary commerce platform. This repository is a
-**public showcase** and contains no production source code, secrets, or
-infrastructure. This policy governs the responsible disclosure of security
-issues affecting:
+We provide active security patches and updates for the following major release branches.
 
-- The CogniBazaar storefront, seller portal, and admin control plane.
-- The CogniBazaar API and AI services.
-- The CogniBazaar desktop and mobile applications.
-- CogniBazaar-operated infrastructure and tenant data.
-
-If you are unsure whether an issue is in scope, report it anyway — we would
-rather hear about it.
+| Version Branch | Status             | End of Life (EOL) | Notes                                      |
+| -------------- | ------------------ | ----------------- | ------------------------------------------ |
+| **`v1.0.x`**   | 🟢 Supported       | TBD               | Current stable enterprise release.         |
+| **`v0.1.x`**   | 🟡 Maintenance     | Q4 2026           | Receiving critical security patches only.  |
+| **`< 0.1`**    | 🔴 Unsupported     | N/A               | Vulnerable. Upgrade immediately.           |
 
 ---
 
-## Reporting a vulnerability
+## 🚨 Coordinated Vulnerability Disclosure
 
-**Please do not open public GitHub issues for security vulnerabilities.**
+If you are a security researcher or a user who has discovered a potential security flaw in CogniBazaar, we ask that you engage in Coordinated Vulnerability Disclosure. 
 
-Instead, report privately to:
+**Please DO NOT open a public GitHub issue or disclose the vulnerability publicly.**
 
-- 📧 **cognibazaar@gmail.com**
-- 🔒 Use [GitHub Private Vulnerability Reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)
-  on this repository, if enabled.
+### How to Report
+1. **Email:** Send a detailed encrypted report to our dedicated security response team.
+2. **Details Required:**
+   - A clear description of the vulnerability (e.g., XSS, SQLi, CSRF, IDOR, LLM Prompt Injection).
+   - Step-by-step instructions to reproduce the exploit.
+   - Proof of Concept (PoC) code or video demonstrations.
+   - Environment details (e.g., OS, browser, Kubernetes node version).
+   - Any suggested mitigations.
 
-To help us triage quickly, please include:
-
-1. A clear description of the issue and its potential impact.
-2. Step-by-step reproduction instructions (and a proof-of-concept, if possible).
-3. Affected component, URL, app version, and environment.
-4. Any relevant logs, requests, or screenshots.
-5. Your name/handle for acknowledgement (optional).
-
----
-
-## Our commitment
-
-| Stage | Target |
-|---|---|
-| **Acknowledgement** | within **2 business days** |
-| **Initial assessment & triage** | within **5 business days** |
-| **Status updates** | at least every **7 days** until resolution |
-| **Resolution / mitigation** | prioritized by severity (CVSS-based) |
-
-We follow a **coordinated disclosure** model: we ask that you give us a
-reasonable opportunity to remediate before any public disclosure, and we will
-keep you informed throughout.
+### Our SLA Commitment
+- **Initial Response:** Within **24 hours**.
+- **Triage & Validation:** CVSS severity assessment within **3 business days**.
+- **Remediation:** High-severity issues patched and deployed within **7-14 days**.
+- **Attribution:** Public acknowledgment in our Security Advisories (with permission).
 
 ---
 
-## Safe harbor
+## 🔐 Advanced Architectural Security Principles
 
-We will **not pursue or support legal action** against researchers who:
+CogniBazaar implements defense-in-depth across every layer of the technology stack.
 
-- Make a good-faith effort to comply with this policy.
-- Avoid privacy violations, data destruction, and service degradation.
-- Do **not** access, modify, or exfiltrate data that does not belong to them.
-- Give us reasonable time to remediate before public disclosure.
+### 1. Kubernetes (K8s) Infrastructure Security
+- **Network Policies:** Strict Calico network policies enforce that only the Ingress Controller can communicate with the NestJS API pods, and only the API pods can communicate with the PostgreSQL/Redis data layer. No lateral pod-to-pod communication is permitted without explicit whitelist rules.
+- **Pod Disruption Budgets (PDB):** Ensures high availability during node draining or attacks.
+- **Secrets Management:** Kubernetes Secrets are encrypted at rest via KMS (Key Management Service). `.env` files are strictly banned in production environments.
 
-Activities conducted consistent with this policy are considered authorized, and
-we will work with you to understand and resolve the issue quickly.
+### 2. Omnichannel Client Security
+- **Web (Next.js):** Strict Content Security Policy (CSP) headers, HttpOnly/Secure cookie-based JWT rotation, and automatic CSRF token validation.
+- **Desktop (Rust/Tauri):** The macOS and Windows applications leverage Rust's inherent memory safety guarantees (preventing buffer overflows and use-after-free exploits). The IPC (Inter-Process Communication) bridge between the frontend webview and the Rust backend strictly validates all payloads to prevent arbitrary code execution.
+- **Mobile (React Native):** Certificate pinning prevents Man-In-The-Middle (MITM) attacks. Biometric authentication (FaceID/TouchID) secures sensitive wallet and payment operations.
 
----
+### 3. API & Fraud Detection Engine (NestJS)
+- **Real-Time Threat Detection:** The `Fraud Detection` module analyzes request heuristics (IP velocity, geolocation hopping, behavioral anomalies) to flag or soft-ban malicious actors.
+- **Rate Limiting & WAF:** BullMQ and Redis coordinate distributed rate limiting. An edge Web Application Firewall (WAF) blocks known malicious payloads before they reach the cluster.
+- **Input Sanitization:** All incoming payloads are strictly validated against DTOs using `class-validator` to prevent SQL/NoSQL injections.
 
-## Out of scope
+### 4. AI & Machine Learning Security
+- **Prompt Injection Defense:** Input to our LLMs (Language Models) is sanitized to prevent prompt injection or jailbreak attempts that could leak system prompts or proprietary data.
+- **Data Privacy:** Our QLoRA fine-tuning pipelines (`ai-training/`) scrub PII (Personally Identifiable Information) from the datasets before training, ensuring models do not memorize or regurgitate sensitive customer data.
 
-The following are generally **not** eligible:
+### 5. Cryptography & Data Protection
+- **Data at Rest:** PostgreSQL, Redis, and MinIO utilize AES-256 block-level encryption.
+- **Data in Transit:** TLS 1.3 is enforced globally.
+- **Password Hashing:** Argon2id is used for all credential hashing, utilizing dynamic salts and high memory hardness to thwart GPU-based brute-force attacks.
 
-- Findings from automated scanners without a demonstrated, exploitable impact.
-- Denial-of-service (DoS/DDoS) and volumetric or brute-force attacks.
-- Social engineering, phishing, or physical attacks against staff or users.
-- Missing security headers or best-practice suggestions without real impact.
-- Reports affecting **only** unsupported, end-of-life, or third-party software.
-- Self-XSS, clickjacking on non-sensitive pages, and missing rate limits with no
-  demonstrated impact.
-
----
-
-## Recognition
-
-With your consent, we are happy to acknowledge your contribution after a fix has
-shipped. We appreciate the security community's efforts in keeping CogniBazaar
-and its users safe. 🙏
-
----
-
-<div align="center">
-
-_This policy may be updated periodically. © 2026 CogniBazaar. All rights reserved._
-
-</div>
+By adhering to these rigorous guidelines, CogniBazaar maintains an impenetrable and trustworthy marketplace for millions of users.

@@ -1,52 +1,21 @@
-CogniBazaar — Proprietary Software License
-Copyright (c) 2026 CogniBazaar. All Rights Reserved.
+MIT License
 
-================================================================================
-NOTICE
-================================================================================
+Copyright (c) 2026 Gugulothu Bhavith
 
-This repository is a PUBLIC SHOWCASE. It intentionally contains only
-documentation and presentation materials. The CogniBazaar platform — including
-but not limited to its source code, application logic, data models, database
-schemas, machine-learning models and training datasets, infrastructure
-definitions, design systems, and internal documentation — is PROPRIETARY and
-CONFIDENTIAL and is NOT distributed under this repository.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-================================================================================
-TERMS
-================================================================================
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-1. Ownership. CogniBazaar and its licensors own all right, title, and interest
-   in and to the CogniBazaar platform and all associated intellectual property,
-   including all copyrights, trademarks, trade secrets, and patents (the
-   "Software").
-
-2. No License Granted. No license, express or implied, to any intellectual
-   property is granted by the publication of this repository. Nothing herein
-   conveys any right to use the CogniBazaar name, logos, or branding.
-
-3. Restrictions. Without the prior written permission of CogniBazaar, you may
-   NOT, in whole or in part: (a) copy, reproduce, or republish the Software;
-   (b) modify, adapt, translate, or create derivative works of the Software;
-   (c) reverse engineer, decompile, or disassemble the Software; (d) sell,
-   rent, lease, sublicense, distribute, or otherwise commercially exploit the
-   Software; or (e) remove or alter any proprietary notices.
-
-4. Documentation. The descriptive text, diagrams, and media in this repository
-   are provided for informational and evaluation purposes only and may be
-   changed at any time without notice. They confer no rights to the Software
-   they describe.
-
-5. No Warranty. THIS REPOSITORY AND ITS CONTENTS ARE PROVIDED "AS IS", WITHOUT
-   WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
-   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
-   NONINFRINGEMENT.
-
-6. Limitation of Liability. IN NO EVENT SHALL COGNIBAZAAR BE LIABLE FOR ANY
-   CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM OR IN CONNECTION WITH THIS
-   REPOSITORY OR THE USE OR OTHER DEALINGS IN ITS CONTENTS.
-
-================================================================================
-For licensing, partnership, or commercial inquiries, please contact the
-CogniBazaar team.
-================================================================================
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

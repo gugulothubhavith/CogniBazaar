@@ -28,8 +28,11 @@
 !/README.md
 !/LICENSE
 !/SECURITY.md
-!/CONTRIBUTING.md
-!/CODE_OF_CONDUCT.md
+!/SHOWCASE.md
+
+# Showcase Assets
+!/assets/
+!/assets/**
 
 
 # ─────────────────────────────────────────────────────────────────────────────
