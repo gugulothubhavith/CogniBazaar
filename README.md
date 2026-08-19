@@ -1,170 +1,269 @@
 <div align="center">
-  <img src="assets/showcase/01-storefront-hero.jpg" alt="CogniBazaar Logo" width="100%" />
+  <img src="assets/showcase/01-storefront-hero.jpg" alt="CogniBazaar — The Intelligent Marketplace" width="100%" />
 
   <br />
+
+  # 🛍️ CogniBazaar
+
+  ### The Intelligent B2B2C Marketplace
+
+  *Aurora gradients · glassmorphism · bento grids · on-device AI · four platforms from one codebase*
+
+  [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
+  [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
+  [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+  [![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=next.js)](https://nextjs.org/)
+  [![NestJS](https://img.shields.io/badge/NestJS-10-E0234E?style=for-the-badge&logo=nestjs)](https://nestjs.com/)
+  [![Prisma](https://img.shields.io/badge/Prisma-5-2D3748?style=for-the-badge&logo=prisma)](https://www.prisma.io/)
+  [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+  [![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+
   <br />
 
-  # 🛍️ CogniBazaar Enterprise
-
-  **The Next-Generation, AI-Powered B2B2C Marketplace Architecture**
-
-  [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
-  [![Node.js Version](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=for-the-badge&logo=node.js)](https://nodejs.org)
-  [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-  [![Rust](https://img.shields.io/badge/Rust-1.8x-000000?style=for-the-badge&logo=rust)](https://www.rust-lang.org/)
-  [![Kubernetes](https://img.shields.io/badge/Kubernetes-K8s-326CE5?style=for-the-badge&logo=kubernetes)](https://kubernetes.io/)
-
-  <p align="center">
-    <a href="#-system-architecture">System Architecture</a> •
-    <a href="#-core-modules--features">Core Features</a> •
-    <a href="SHOWCASE.md">Visual Showcase</a> •
-    <a href="SECURITY.md">Security Protocol</a>
+  <p>
+    <a href="#-platform-architecture">Architecture</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="#-the-api--42-nestjs-modules">API Modules</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="#-on-device-ai-pipeline">AI Pipeline</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="SHOWCASE.md">Visual Showcase</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="SECURITY.md">Security Policy</a>
   </p>
 
-  > **Note**: This repository serves as a public architectural showcase and documentation hub. The core proprietary source code—including the AI training pipelines, Rust desktop clients, and Kubernetes orchestration—is securely hosted in a private enterprise repository.
+  > This repository is a **public architectural showcase**. The proprietary source code — including AI training pipelines, Rust desktop clients, Kubernetes manifests, and the complete NestJS backend — resides in a private enterprise repository.
 </div>
 
 ---
 
-## 📖 Executive Summary
+## 📖 What is CogniBazaar?
 
-**CogniBazaar** is not just an e-commerce platform; it is a highly autonomous, AI-native B2B2C marketplace ecosystem. Designed to facilitate complex multi-vendor workflows, it bridges the gap between wholesale suppliers, retail vendors, and end consumers across **Web, Mobile (iOS/Android), and Desktop (macOS/Windows)**.
+CogniBazaar is a full-stack, AI-native B2B2C marketplace ecosystem. It connects wholesale suppliers, retail vendors, and end consumers across **four platforms** — Web, Admin Portal, Desktop (macOS/Windows), and Mobile (iOS/Android) — powered by a single monorepo and a unified NestJS API.
 
-Engineered as a robust monorepo utilizing **Turborepo**, the platform seamlessly orchestrates multiple isolated applications while sharing core business logic. It handles high-concurrency traffic, real-time analytics, and semantic AI search, all orchestrated via Kubernetes.
+The storefront features a premium **"$1M" design language**: aurora gradients, glassmorphism panels, grain/noise overlays, bento grids, kinetic typography (Sora + Inter), and a motion stack built on Framer Motion, GSAP, and Lenis smooth scroll. Every pixel is backed by an HSL CSS-variable token system shared across the entire workspace.
+
+The AI layer is not a third-party wrapper — it is a **fully proprietary training pipeline** that fine-tunes three on-device models (Cogni-Chat, Cogni-Guard, Cogni-Embed) via QLoRA on custom marketplace datasets, all within a 4 GB memory budget.
 
 ---
 
-## 🏗️ System Architecture
+## 🏗️ Platform Architecture
 
-The platform operates on a decoupled, event-driven micro-architecture. Below is the high-level topology of the CogniBazaar ecosystem.
-
-```mermaid
-graph TD
-    %% Clients
-    subgraph Client Layer ["📱 Client Presentation Layer"]
-        W(Next.js Storefront)
-        A(Next.js Admin/Seller Portal)
-        M(Expo React Native iOS/Android)
-        D(Tauri Rust macOS/Windows)
-    end
-
-    %% Edge / Ingress
-    subgraph Infrastructure ["🌐 Kubernetes Ingress & Edge"]
-        IG[NGINX Ingress Controller]
-        HPA[Horizontal Pod Autoscaler]
-        WAF[Web Application Firewall]
-    end
-
-    %% Backend
-    subgraph Core Engine ["🧠 NestJS Core API (38+ Modules)"]
-        AUTH[Auth & Security]
-        PAY[Payments & Fraud Detection]
-        WS[Realtime WebSockets]
-        EXEC[Executive Dashboard & AIOps]
-        GAME[Gamification Engine]
-        ORDER[Order & Inventory Routing]
-    end
-
-    %% AI Layer
-    subgraph AI Pipeline ["🤖 AI & ML Layer"]
-        INF[Inference Service]
-        EMB[Semantic Embeddings Vector DB]
-        TRAIN[QLoRA Fine-Tuning Pipeline]
-    end
-
-    %% Persistence
-    subgraph Data Layer ["💾 Persistence Layer"]
-        PG[(PostgreSQL - Primary DB)]
-        RED[(Redis - Cache & BullMQ)]
-        MIN[(MinIO - Object Storage)]
-    end
-
-    %% Connections
-    W & A & M & D --> WAF
-    WAF --> IG
-    IG --> HPA
-    HPA --> AUTH & PAY & WS & EXEC & GAME & ORDER
-    
-    AUTH & PAY & WS & EXEC & GAME & ORDER <--> PG
-    AUTH & PAY & WS & EXEC & GAME & ORDER <--> RED
-    ORDER <--> MIN
-    
-    EXEC & PAY --> INF
-    INF <--> EMB
-    TRAIN -.->|Model Weights| INF
-
-    classDef client fill:#f9f9f9,stroke:#333,stroke-width:2px;
-    classDef infra fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
-    classDef core fill:#e8f5e9,stroke:#388e3c,stroke-width:2px;
-    classDef ai fill:#fff3e0,stroke:#f57c00,stroke-width:2px;
-    classDef data fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
-
-    class W,A,M,D client;
-    class IG,HPA,WAF infra;
-    class AUTH,PAY,WS,EXEC,GAME,ORDER core;
-    class INF,EMB,TRAIN ai;
-    class PG,RED,MIN data;
+```
+CogniBazaar/
+├── apps/
+│   ├── web/          Next.js 15 · React 19 · Tailwind — Customer storefront + seller portal       :3000
+│   ├── admin/        Vite 6 · React 19 · Million.js · React Router 7 — Admin control plane         :4200
+│   └── api/          NestJS 10 · Prisma 5 · 42 modules — Core REST API + Swagger                   :4000
+├── packages/
+│   ├── config/       Shared Tailwind preset (aurora tokens, radius scale, animations) + tsconfig
+│   ├── brand/        Brand tokens (violet→magenta→cyan aurora ramp), logo SVGs, favicons
+│   ├── ui/           Shared React components (cn, GradientText, GlassCard)
+│   ├── types/        Shared TypeScript + Zod API contracts
+│   └── db/           Prisma schema references + seed delegation
+├── desktop/
+│   ├── mac/          Tauri (Rust + WebView) — macOS native client
+│   └── windows/      Tauri (Rust + WebView) — Windows native client
+├── mobile/
+│   ├── android/      Expo / React Native — Android app
+│   └── ios/          Expo / React Native — iOS app
+├── ai-training/      Three-model training kit — Cogni-Chat · Cogni-Guard · Cogni-Embed
+├── deploy/k8s/       Kubernetes manifests (Deployments, Services, Ingress, HPA, PDB, NetworkPolicy)
+├── e2e/              Playwright end-to-end test suites
+└── docs/             10 internal documentation files (Architecture, Database, API, Security, etc.)
 ```
 
-### The Omnichannel Client Layer
+### System Topology
 
-1. **`apps/web` (The Customer Storefront):** Built with Next.js 15 (App Router). Leverages edge caching, ISR (Incremental Static Regeneration), and React Server Components for sub-second LCP (Largest Contentful Paint).
-2. **`apps/admin` (The B2B Seller Control Plane):** A Vite + React SPA designed for heavy data manipulation, real-time charts, and inventory management.
-3. **`mobile/` (iOS & Android):** An Expo/React Native application sharing the same core UI tokens, delivering a native shopping experience.
-4. **`desktop/` (macOS & Windows):** High-performance desktop clients engineered with **Rust** and **Tauri**, providing deep OS integration for power-sellers and warehouse managers.
+```mermaid
+flowchart TD
+  subgraph clients["Client Layer"]
+    W["<b>apps/web</b><br/>Next.js 15 · :3000"]
+    A["<b>apps/admin</b><br/>Vite + Million.js · :4200"]
+    D["<b>desktop/</b><br/>Tauri · Rust"]
+    M["<b>mobile/</b><br/>Expo · React Native"]
+  end
 
-### The Brain: NestJS Core API
+  subgraph api["NestJS Core API · :4000 · 42 Modules"]
+    AUTH["Auth · RBAC · JWT"]
+    CAT["Catalog · Orders · Payments"]
+    AI["AI · Embeddings · AIOps"]
+    RT["Realtime WS · Notifications"]
+    ADV["Gamification · Social · Campaigns"]
+    SEC["Threat · Audit · Security"]
+  end
 
-The backend is a monolithic-structured, domain-driven **NestJS** application housing over 38 distinct operational modules. Key subsystems include:
-- **Realtime WS:** WebSockets for live order tracking, chat, and dynamic price updates.
-- **AIOps & Executive Dashboard:** Real-time system health, automated anomaly detection, and predictive scaling.
-- **Fraud Detection Engine:** Heuristics and ML-based models evaluating transaction risk in real-time.
+  subgraph ai_layer["On-Device AI Pipeline"]
+    CHAT["Cogni-Chat<br/>QLoRA · Qwen2.5-1.5B"]
+    GUARD["Cogni-Guard<br/>DeBERTa-v3 · ONNX"]
+    EMBED["Cogni-Embed<br/>BGE-small · GGUF"]
+  end
 
----
+  subgraph data["Persistence Layer"]
+    PG[("PostgreSQL 16<br/>+ pgvector")]
+    RD[("Redis 7<br/>Cache + BullMQ")]
+    MN[("MinIO<br/>S3-compatible")]
+    MS[("Meilisearch<br/>Search engine")]
+    CH[("ClickHouse<br/>Analytics OLAP")]
+  end
 
-## 🤖 Core Modules & Features Deep Dive
-
-CogniBazaar utilizes proprietary Machine Learning pipelines to augment traditional e-commerce mechanics.
-
-### 1. Semantic Product Discovery (Embeddings)
-Traditional keyword search is obsolete. We utilize LLM-generated vector embeddings to understand the *intent* behind a user's search. If a user searches for "warm clothes for a snowy hike", the vector database calculates cosine similarity to match them with insulated jackets and thermal wear, even if the exact keywords are missing.
-
-### 2. Proprietary AI Fine-Tuning (QLoRA)
-Our `ai-training/` pipeline utilizes Quantized Low-Rank Adaptation (QLoRA) to continuously fine-tune open-source models on our proprietary datasets (JSONL logs of user interactions, FAQs, and buyer personas). This powers our highly accurate support chatbots and automated product description generators.
-
-### 3. Gamification Engine
-To drive B2C retention and B2B seller performance, the `Gamification` module tracks thousands of events via Redis/BullMQ. Buyers earn loyalty tokens for reviews and purchases, while sellers unlock algorithmic platform visibility by maintaining high shipping speeds and low dispute rates.
-
-### 4. Advanced Order & Inventory Routing
-When an order contains items from multiple B2B vendors, the system utilizes geospatial routing to calculate the most cost-effective fulfillment centers, splitting the cart dynamically into sub-orders while presenting a unified front to the consumer.
-
----
-
-## 📸 Visual Walkthrough
-
-We have compiled a comprehensive visual guide to demonstrate how these complex backend systems materialize into beautiful, intuitive user interfaces.
-
-👉 **[Click here to view the full SHOWCASE.md](SHOWCASE.md)** for detailed screenshots of the storefront, real-time analytics, and checkout flows.
-
----
-
-## 🔐 Enterprise Security
-
-Operating a high-throughput financial and data ecosystem requires military-grade security. 
-
-Our infrastructure leverages **Kubernetes Network Policies**, strict **Tauri Rust memory safety**, and real-time **Fraud Detection**.
-
-For detailed information on our threat modeling, vulnerability reporting, and cryptographic standards, please consult our **[Security Policy (SECURITY.md)](SECURITY.md)**.
+  W & A --> AUTH
+  D & M -->|"GET /releases/latest"| AUTH
+  AUTH & CAT & AI & RT & ADV & SEC <--> PG
+  AUTH & CAT & AI & RT <--> RD
+  CAT <--> MN
+  AI <--> EMBED
+  AI -.->|"guard layer"| GUARD
+  AI -.->|"chat inference"| CHAT
+```
 
 ---
 
-## 📄 Licensing & Legal
+## ⚙️ The API — 42 NestJS Modules
 
-CogniBazaar's public documentation and showcase assets are available under the **MIT License**. This provides maximum flexibility for both commercial and private use, provided the original copyright notice is maintained.
+The backend is a **modular monolith** — one NestJS process wiring 42 domain modules via dependency injection. Every module has its own controller, service, DTOs (`class-validator`), and Prisma queries. Cross-cutting concerns (JWT auth, RBAC guards, rate limiting, audit logging) are applied globally.
 
-See the **[LICENSE](LICENSE)** file for the full legal text.
+### Core Commerce
+
+| Module | Purpose |
+|--------|---------|
+| `AuthModule` | Register / login / refresh / me / user list · JWT access (15m) + refresh (7d) · bcrypt hashing · 3-role RBAC (`customer` · `seller` · `admin`) |
+| `CatalogModule` | Categories · sellers · products · price history · filtered/sorted/paginated browse · slug-based lookup |
+| `OrdersModule` | Create order from line items · list caller's orders · get single order · denormalized `OrderItem` for historical stability |
+| `PaymentsModule` | Payment gateway integration · tokenized PAN handling · transaction lifecycle |
+| `InvoicesModule` | GST-compliant invoice generation · AWB tracking · PDF document pipeline |
+| `ReturnsModule` | Return/replacement eligibility checks · return lifecycle management |
+| `SellersModule` | Seller onboarding · KYC verification (GSTIN + PAN) · seller profile management |
+
+### Intelligence Layer
+
+| Module | Purpose |
+|--------|---------|
+| `AiModule` | Content-based recommendations · regression price forecasting · templated NLG summaries · lexical search ranking · market insights |
+| `EmbeddingModule` | pgvector-backed semantic search · NVIDIA embedding API with FNV-1a fallback · cosine similarity product matching |
+| `AiopsModule` | Automated anomaly detection · system health monitoring · predictive scaling signals |
+| `AiosModule` | AI orchestration service — routes between chat, guard, and embed models |
+| `ThreatModule` | Real-time threat detection · request heuristics · IP velocity analysis · geolocation anomaly flagging |
+
+### Platform Services
+
+| Module | Purpose |
+|--------|---------|
+| `CmsModule` | Homepage ad grid (8-column slots) · feature flag toggles · public reads / admin-only writes |
+| `ReleasesModule` | App version management per platform (`windows`·`mac`·`android`·`ios`) · channels (`stable`·`beta`) · staged rollout (`rolloutPct` 0–100) · mandatory update flags |
+| `GamificationModule` | Loyalty tokens · reward tiers · seller performance ranking · event tracking via Redis/BullMQ |
+| `SocialModule` | Community features · social interactions · user engagement |
+| `CampaignsModule` | Marketing campaign orchestration · targeted promotions |
+| `CouponsModule` / `DiscountsModule` | Coupon generation and validation · dynamic discount rules |
+| `SubscriptionsModule` | Recurring order management · subscription billing |
+| `NotificationsModule` / `AlertsModule` | Multi-channel notification fan-out (email/push/in-app) · admin alerting |
+| `SupportModule` | Customer support ticket system · AI-triaged routing |
+| `RealtimeModule` | WebSocket gateway · `EntityChangeInterceptor` broadcasts mutations to open admin sessions for live cache invalidation |
+| `SchedulerModule` | Cron-based background jobs · scheduled task orchestration |
+
+### Infrastructure
+
+| Module | Purpose |
+|--------|---------|
+| `PrismaModule` | Global database access via Prisma 5 · SQLite (dev) / PostgreSQL 16 (prod) |
+| `CacheModule` | Redis-backed caching layer · hot-read optimization |
+| `StorageModule` | MinIO/S3-compatible object storage · signed URL generation |
+| `UploadsModule` | File upload pipeline · image processing |
+| `RbacModule` | Fine-grained permission system beyond the 3-role model |
+| `AuditModule` | Immutable audit trail of admin mutations |
+| `AnalyticsModule` / `ExecutiveModule` | Real-time dashboards · GMV tracking · Recharts-powered visualizations |
+| `DbadminModule` | Database administration utilities |
+| `HealthModule` | Liveness probe · DB row counts · `/api/health` endpoint |
+| `DocumentsModule` | AWB/shipping document management |
+| `SalesModule` | Sales analytics and reporting |
+| `SettingsModule` | Platform-wide configuration management |
+| `AddressesModule` | Customer address CRUD · default address management |
+
+### Global Guards & Interceptors
+
+| Guard/Interceptor | Scope | Purpose |
+|---|---|---|
+| `ThrottlerGuard` | Global `APP_GUARD` | Redis-backed rate limiting — 120 req/min default, per-route `@Throttle` overrides |
+| `JwtAuthGuard` | Per-route | Verifies `Authorization: Bearer` access JWT, populates `req.user` |
+| `RolesGuard` | Per-route | Checks `@Roles(...)` decorator against `req.user.role` |
+| `EntityChangeInterceptor` | Global `APP_INTERCEPTOR` | Broadcasts mutations over WebSocket so admin UIs invalidate caches live |
 
 ---
+
+## 🤖 On-Device AI Pipeline
+
+The `ai-training/` directory contains a complete, production-grade training kit for three specialized models that run entirely on-device within a **4 GB memory budget**:
+
+| Model | Base | Format | Size | Purpose |
+|-------|------|--------|------|---------|
+| **Cogni-Chat** | Qwen2.5-1.5B-Instruct | GGUF Q8_0 | ~1.60 GB | All chat, tool-calling, JSON generation — role-conditioned for all 4 user roles |
+| **Cogni-Guard** | DeBERTa-v3-small | ONNX int8 | ~0.09 GB | Injection/jailbreak classifier — runs *before* every LLM inference |
+| **Cogni-Embed** | BGE-small-en-v1.5 | GGUF Q8_0 | ~0.13 GB | Real semantic search — replaces the FNV-1a lexical fallback |
+
+**Training pipeline** (6-stage data build → QLoRA fine-tune → merge & quantize → eval):
+- **Data stages**: Public dataset download → synthetic tool-calling trace generation → adversarial safety corpus → role-conditioned FAQ pairs → merge/dedupe/split → pre-flight validation gate
+- **`60_validate.py`** blocks training on malformed records, train/test leakage, missing safety data, and any state-changing tool call that lacks a confirmation exchange
+- **`autotune.py`** runs 14 candidate shapes (largest first) with real forward/backward passes to find the maximum sequence length that fits in VRAM
+- **Security model**: The role decides *which tools exist* — capabilities the caller may not use are never advertised to the model. Three layers enforce this: registry filtering, server authorization via JWT + RBAC, and ownership scoping that rewrites queries to filter by the caller's ID
+
+---
+
+## 🎨 Design System
+
+The storefront's visual language is a curated system of **HSL CSS-variable tokens**, shared via a Tailwind preset across all workspaces:
+
+| Element | Implementation |
+|---------|---------------|
+| **Aurora gradient** | `#7C3AED` (violet) → `#DB2777` (magenta) → `#06B6D4` (cyan) · 18s infinite pan animation |
+| **Glassmorphism** | `.glass` — `backdrop-blur-xl bg-white/5 border-white/10` · `.glass-strong` variant |
+| **Grain overlay** | SVG `feTurbulence` fractal noise · `mix-blend-mode: overlay` · applied to `<body>` globally |
+| **Typography** | Display: **Sora** (500–800) · Body: **Inter** · `font-feature-settings: "ss01","cv01"` |
+| **Motion stack** | Framer Motion (scroll-reveal, gestures) · GSAP (timelines) · Lenis (smooth scroll, `lerp: 0.1`) · AutoAnimate (list transitions) |
+| **Dark-first theming** | `next-themes` with `defaultTheme="dark"` · `.dark` class swaps all HSL variables |
+| **Component primitives** | Radix UI + `class-variance-authority` + `clsx`/`tailwind-merge` · Icons: Lucide · Toasts: Sonner |
+
+---
+
+## 🐳 Infrastructure (Docker Compose)
+
+Docker runs the stateful data services only — the three Node.js applications run on the host for fast reload and native debugging:
+
+| Service | Image | Purpose | Default Port |
+|---------|-------|---------|-------------|
+| **PostgreSQL** | `pgvector/pgvector:pg16` | Transactional DB + vector embeddings | `:5432` |
+| **Redis** | `redis:7-alpine` | Cache · rate-limit counters · BullMQ · Socket.IO fan-out | `:6379` |
+| **MinIO** | `minio/minio:latest` | S3-compatible object storage (seller uploads, generated PDFs) | `:9000` / `:9001` |
+| **Meilisearch** | `getmeili/meilisearch:v1.11` | Product search + faceted filters *(profile-gated)* | `:7700` |
+| **ClickHouse** | `clickhouse/clickhouse-server:24-alpine` | Columnar analytics event store *(profile-gated)* | `:8123` |
+
+All containers run with `no-new-privileges` security hardening and health checks.
+
+---
+
+## ☸️ Kubernetes Deployment
+
+Production-grade K8s manifests in `deploy/k8s/` define Deployments, Services, Ingress, HPA (Horizontal Pod Autoscaler), PDB (Pod Disruption Budgets), and NetworkPolicies for the complete stack.
+
+---
+
+## 📸 Visual Showcase
+
+A comprehensive visual walkthrough of all 12 key interfaces — from the aurora-gradient hero to the executive analytics dashboard — with technical deep-dives explaining how each feature works under the hood.
+
+**👉 [View the full SHOWCASE.md →](SHOWCASE.md)**
+
+---
+
+## 🔐 Security
+
+JWT auth with stateless verification · 3-role RBAC enforced server-side · Redis-backed global rate limiting · Prisma parameterized queries (zero raw SQL) · Helmet security headers · CORS allowlist · `class-validator` input sanitization · AI prompt injection defense via Cogni-Guard.
+
+**👉 [Read the full Security Policy →](SECURITY.md)**
+
+---
+
+## 📄 License
+
+This project's public documentation and showcase assets are available under the **MIT License**. See the [LICENSE](LICENSE) file for the full text.
+
+---
+
 <div align="center">
-  <b>CogniBazaar</b> — Engineered with precision by <a href="https://github.com/gugulothubhavith">Gugulothu Bhavith</a>.
+  <sub>Engineered by <a href="https://github.com/gugulothubhavith"><b>Gugulothu Bhavith</b></a></sub>
 </div>

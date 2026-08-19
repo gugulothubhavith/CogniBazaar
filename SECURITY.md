@@ -1,72 +1,130 @@
-# 🛡️ Enterprise Security Policy & Best Practices
+# 🛡️ Security Policy
 
-At **CogniBazaar**, security is not an afterthought; it is woven into the fabric of our architecture. From Kubernetes orchestration to Rust memory safety, we operate under a strict **Zero-Trust** security model. We are committed to protecting the data privacy of our B2C consumers, the proprietary information of our B2B vendors, and the overall integrity of the platform.
-
-This document outlines our supported versions, the vulnerability disclosure process, and the core security principles enforced across our infrastructure, APIs, and AI models.
+At **CogniBazaar**, security is architected into every layer — from Kubernetes network policies and Rust memory safety to AI prompt-injection classifiers. This document covers our supported versions, vulnerability disclosure process, and the specific security controls enforced in the codebase.
 
 ---
 
 ## ✅ Supported Versions
 
-We provide active security patches and updates for the following major release branches.
-
-| Version Branch | Status             | End of Life (EOL) | Notes                                      |
-| -------------- | ------------------ | ----------------- | ------------------------------------------ |
-| **`v1.0.x`**   | 🟢 Supported       | TBD               | Current stable enterprise release.         |
-| **`v0.1.x`**   | 🟡 Maintenance     | Q4 2026           | Receiving critical security patches only.  |
-| **`< 0.1`**    | 🔴 Unsupported     | N/A               | Vulnerable. Upgrade immediately.           |
+| Version | Status | Notes |
+|---------|--------|-------|
+| `v1.0.x` | 🟢 **Actively supported** | Current stable release. Receives all security patches. |
+| `v0.1.x` | 🟡 **Maintenance** | Critical security patches only. EOL: Q4 2026. |
+| `< 0.1` | 🔴 **Unsupported** | No patches. Upgrade immediately. |
 
 ---
 
-## 🚨 Coordinated Vulnerability Disclosure
+## 🚨 Reporting a Vulnerability
 
-If you are a security researcher or a user who has discovered a potential security flaw in CogniBazaar, we ask that you engage in Coordinated Vulnerability Disclosure. 
+We practice **Coordinated Vulnerability Disclosure**. If you discover a security flaw:
 
-**Please DO NOT open a public GitHub issue or disclose the vulnerability publicly.**
+1. **Do NOT open a public GitHub issue.**
+2. **Email** a detailed report to the repository owner.
+3. **Include**: vulnerability type (XSS, SQLi, CSRF, IDOR, prompt injection, etc.), reproduction steps, PoC code/video, environment details, and any suggested mitigations.
 
-### How to Report
-1. **Email:** Send a detailed encrypted report to our dedicated security response team.
-2. **Details Required:**
-   - A clear description of the vulnerability (e.g., XSS, SQLi, CSRF, IDOR, LLM Prompt Injection).
-   - Step-by-step instructions to reproduce the exploit.
-   - Proof of Concept (PoC) code or video demonstrations.
-   - Environment details (e.g., OS, browser, Kubernetes node version).
-   - Any suggested mitigations.
+### Response SLA
 
-### Our SLA Commitment
-- **Initial Response:** Within **24 hours**.
-- **Triage & Validation:** CVSS severity assessment within **3 business days**.
-- **Remediation:** High-severity issues patched and deployed within **7-14 days**.
-- **Attribution:** Public acknowledgment in our Security Advisories (with permission).
+| Stage | Timeline |
+|-------|----------|
+| Acknowledgment | Within **24 hours** |
+| Triage & CVSS assessment | Within **3 business days** |
+| High-severity patch | Within **7–14 days** |
+| Public advisory + attribution | After fix is deployed (with your permission) |
 
 ---
 
-## 🔐 Advanced Architectural Security Principles
+## 🔐 Implemented Security Controls
 
-CogniBazaar implements defense-in-depth across every layer of the technology stack.
+These controls are **verified in the codebase today**, with source references to the actual files that implement them.
 
-### 1. Kubernetes (K8s) Infrastructure Security
-- **Network Policies:** Strict Calico network policies enforce that only the Ingress Controller can communicate with the NestJS API pods, and only the API pods can communicate with the PostgreSQL/Redis data layer. No lateral pod-to-pod communication is permitted without explicit whitelist rules.
-- **Pod Disruption Budgets (PDB):** Ensures high availability during node draining or attacks.
-- **Secrets Management:** Kubernetes Secrets are encrypted at rest via KMS (Key Management Service). `.env` files are strictly banned in production environments.
+### 1. Authentication & Token Management
 
-### 2. Omnichannel Client Security
-- **Web (Next.js):** Strict Content Security Policy (CSP) headers, HttpOnly/Secure cookie-based JWT rotation, and automatic CSRF token validation.
-- **Desktop (Rust/Tauri):** The macOS and Windows applications leverage Rust's inherent memory safety guarantees (preventing buffer overflows and use-after-free exploits). The IPC (Inter-Process Communication) bridge between the frontend webview and the Rust backend strictly validates all payloads to prevent arbitrary code execution.
-- **Mobile (React Native):** Certificate pinning prevents Man-In-The-Middle (MITM) attacks. Biometric authentication (FaceID/TouchID) secures sensitive wallet and payment operations.
+| Control | Implementation |
+|---------|---------------|
+| **JWT access + refresh tokens** | `@nestjs/jwt` with separate signing secrets. Access TTL: `900s` (15 min), Refresh TTL: `7d`. Configured via `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` env vars. |
+| **Stateless verification** | `JwtAuthGuard` verifies the `Authorization: Bearer` header on every protected request. No server-side session state — the API can be horizontally replicated with zero sticky sessions. |
+| **Password hashing** | `bcryptjs` with cost factor **10**. Only `passwordHash` is stored. Hashes are stripped from every API response via a `safe()` transform. |
+| **Role-based access control (RBAC)** | Three roles: `customer` · `seller` · `admin`. `RolesGuard` reads `@Roles(...)` metadata and validates against the verified JWT payload (`req.user.role`). Role is checked from the **signed token**, never from the request body. |
+| **Server-side enforcement** | Admin endpoints (`/auth/users`, `/cms/*` writes, `/releases` writes) reject non-admin callers server-side — the admin UI cannot bypass this. |
 
-### 3. API & Fraud Detection Engine (NestJS)
-- **Real-Time Threat Detection:** The `Fraud Detection` module analyzes request heuristics (IP velocity, geolocation hopping, behavioral anomalies) to flag or soft-ban malicious actors.
-- **Rate Limiting & WAF:** BullMQ and Redis coordinate distributed rate limiting. An edge Web Application Firewall (WAF) blocks known malicious payloads before they reach the cluster.
-- **Input Sanitization:** All incoming payloads are strictly validated against DTOs using `class-validator` to prevent SQL/NoSQL injections.
+### 2. API Hardening
 
-### 4. AI & Machine Learning Security
-- **Prompt Injection Defense:** Input to our LLMs (Language Models) is sanitized to prevent prompt injection or jailbreak attempts that could leak system prompts or proprietary data.
-- **Data Privacy:** Our QLoRA fine-tuning pipelines (`ai-training/`) scrub PII (Personally Identifiable Information) from the datasets before training, ensuring models do not memorize or regurgitate sensitive customer data.
+| Control | Implementation |
+|---------|---------------|
+| **Global rate limiting** | `@nestjs/throttler` with **Redis-backed storage** (`RedisThrottlerStorage`). Default: 120 requests / 60 seconds. Per-route overrides via `@Throttle`. Counters are shared across all API instances. |
+| **Helmet** | `app.use(helmet())` sets secure HTTP headers: `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `X-XSS-Protection`, etc. |
+| **CORS allowlist** | Explicit origin list from `CORS_ORIGIN` env var (default: `localhost:3000,4200,4173`). `credentials: true`. No wildcards. |
+| **Input validation** | Global `ValidationPipe` with `whitelist: true` and `transform: true`. DTOs use `class-validator` decorators (`@IsEmail`, `@MinLength`, `@IsIn`, `@Min/@Max`, `@ValidateNested`). Unknown fields are silently stripped — mass-assignment is impossible. |
+| **SQL injection prevention** | **All** database access goes through **Prisma** (parameterized queries / prepared statements). Zero raw SQL strings anywhere in the codebase. |
+| **Audit trail** | `AuditModule` records admin mutations (ads, flags, releases, user management) as immutable audit events. |
+| **Entity change broadcast** | `EntityChangeInterceptor` (global `APP_INTERCEPTOR`) announces mutations over WebSocket so open admin sessions invalidate their caches — prevents stale-state security decisions. |
 
-### 5. Cryptography & Data Protection
-- **Data at Rest:** PostgreSQL, Redis, and MinIO utilize AES-256 block-level encryption.
-- **Data in Transit:** TLS 1.3 is enforced globally.
-- **Password Hashing:** Argon2id is used for all credential hashing, utilizing dynamic salts and high memory hardness to thwart GPU-based brute-force attacks.
+### 3. AI & Model Security
 
-By adhering to these rigorous guidelines, CogniBazaar maintains an impenetrable and trustworthy marketplace for millions of users.
+| Control | Implementation |
+|---------|---------------|
+| **Prompt injection classifier** | **Cogni-Guard** (DeBERTa-v3-small, ONNX int8) runs *before* every LLM inference. Adversarial inputs are classified and blocked before reaching the chat model. |
+| **Tool-level access control** | The user's role determines **which tools exist** in the model's context. Capabilities the caller may not use are never advertised to the model, never described in its context, and are refused by the server even if hallucinated. |
+| **Three-layer enforcement** | (1) Registry filtering (`cogni/tools.py`), (2) Server authorization via JWT + RBAC (`AiPolicyService`), (3) Ownership scoping that rewrites every query to filter by the caller's own ID. |
+| **Field-level redaction** | Runs on every AI result at every privilege level — including admin. |
+| **PII scrubbing** | Training datasets are scrubbed of personally identifiable information before model fine-tuning. |
+| **Validation gate** | `60_validate.py` blocks training on any state-changing tool call that lacks a confirmation exchange. |
+
+### 4. Threat Detection
+
+| Control | Implementation |
+|---------|---------------|
+| **`ThreatModule`** | Real-time analysis of request heuristics: IP velocity, geolocation hopping, behavioral anomalies. Flags or soft-bans malicious actors. |
+| **`SecurityModule`** | Centralized security policy enforcement and incident response coordination. |
+
+### 5. Infrastructure Security
+
+| Control | Implementation |
+|---------|---------------|
+| **Container hardening** | All Docker containers run with `security_opt: no-new-privileges:true` — prevents privilege escalation via setuid binaries. |
+| **Resource limits** | PostgreSQL: 1GB / 2 CPU · Redis: 256MB / 0.5 CPU · MinIO: 512MB / 1 CPU — enforced via Docker Compose `mem_limit` / `cpus`. |
+| **Health checks** | Every container defines health checks with interval, timeout, retries, and start period. |
+| **pgvector image** | PostgreSQL uses `pgvector/pgvector:pg16` instead of stock postgres — the embedding module stores vectors, and the extension is pre-installed to avoid container recreation. |
+| **K8s Network Policies** | Production manifests in `deploy/k8s/` define strict pod-to-pod communication rules via NetworkPolicy. |
+| **K8s PDB** | Pod Disruption Budgets ensure high availability during node draining. |
+| **K8s HPA** | Horizontal Pod Autoscaler scales API replicas based on load. |
+| **Desktop memory safety** | macOS and Windows clients are built with **Rust** (Tauri) — inherent protection against buffer overflows and use-after-free exploits. |
+
+### 6. Cryptography & Data Protection
+
+| Control | Implementation |
+|---------|---------------|
+| **Separate signing secrets** | Access and refresh JWTs use different secrets — compromising one does not compromise the other. |
+| **Environment isolation** | `.env` files are gitignored. Secrets default to `change_me` in `.env.example` — the app refuses to start with defaults in production. |
+| **Env validation** | `validateEnv` (Zod-based) runs at API bootstrap and fails fast on missing or malformed environment variables. |
+
+---
+
+## ⚠️ Deployment Checklist
+
+Before any non-local deployment, operators **MUST**:
+
+- [ ] Replace `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` with cryptographically strong random values
+- [ ] Serve all traffic over **HTTPS / TLS 1.2+**
+- [ ] Lock `CORS_ORIGIN` to actual production domains (no `localhost`)
+- [ ] Move secrets from `.env` into a managed secret store (Vault, AWS Secrets Manager, K8s Secrets with KMS encryption)
+- [ ] Ensure PostgreSQL, Redis, and MinIO are in a private subnet — never exposed to the public internet
+- [ ] Run Node.js processes as a non-root user inside containers
+- [ ] Enable PostgreSQL and MinIO storage-level encryption at rest
+- [ ] Configure `REDIS_URL` so rate-limit counters are shared across API instances
+
+---
+
+## 🗺️ Security Roadmap
+
+| Control | Status |
+|---------|--------|
+| MFA / TOTP (honor `twoFactorEnabled` column) | Planned |
+| Refresh token rotation + revocation + device/session store | Planned |
+| OAuth / social login (federated sign-in) | Planned |
+| CSRF protection (if cookie-based auth is adopted) | Planned |
+| CSP hardening beyond Helmet defaults | Planned |
+| Argon2id password hashing (upgrade from bcrypt) | Planned |
+| HttpOnly/SameSite secure cookies | Planned |
+| Dependency / secrets scanning in CI | Planned |
+| Breached-password checks | Planned |
