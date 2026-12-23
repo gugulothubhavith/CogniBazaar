@@ -6,7 +6,7 @@
   "description": "CogniBazaar database package — unified PostgreSQL Prisma schema delegation & seed runner.",
   "scripts": {
     "seed": "npm run seed --workspace @cognibazaar/api",
-    "generate": "prisma generate --schema ../../apps/api/prisma/schema.prisma",
-    "migrate:deploy": "prisma migrate deploy --schema ../../apps/api/prisma/schema.prisma"
+    "generate": "npm run prisma:generate --workspace @cognibazaar/api",
+    "migrate:deploy": "npm run migrate:deploy --workspace @cognibazaar/api"
   }
 }

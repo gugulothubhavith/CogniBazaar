@@ -38,7 +38,7 @@ jobs:
         run: npm ci
 
       - name: Generate Prisma client
-        run: npm run generate --workspace @cognibazaar/db
+        run: npm run prisma:generate --workspace @cognibazaar/api
 
       # Advisory until existing formatting baseline is normalized with `npm run lint:fix`.
       - name: Lint (Biome)
