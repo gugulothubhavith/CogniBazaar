@@ -14,6 +14,6 @@
     "./favicon.svg": "./favicon.svg"
   },
   "peerDependencies": {
-    "react": ">=18"
+    "react": "^19.3.1"
   }
 }
