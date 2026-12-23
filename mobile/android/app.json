@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "CogniBazaar",
+    "slug": "cognibazaar-android",
+    "owner": "cognibazaar",
+    "version": "1.4.0",
+    "runtimeVersion": { "policy": "appVersion" },
+    "orientation": "portrait",
+    "scheme": "cognibazaar",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0a0a12",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0a0a12"
+    },
+    "android": {
+      "package": "dev.cognibazaar.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#7C3AED"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "updates": {
+      "url": "https://u.expo.dev/REPLACE_WITH_EAS_PROJECT_ID"
+    },
+    "extra": {
+      "apiUrl": "https://api.cognibazaar.dev",
+      "releasePlatform": "android",
+      "eas": {
+        "projectId": "REPLACE_WITH_EAS_PROJECT_ID"
+      }
+    }
+  }
+}

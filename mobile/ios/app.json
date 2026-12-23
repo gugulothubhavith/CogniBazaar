@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "CogniBazaar",
+    "slug": "cognibazaar-ios",
+    "owner": "cognibazaar",
+    "version": "1.3.9",
+    "runtimeVersion": { "policy": "appVersion" },
+    "orientation": "portrait",
+    "scheme": "cognibazaar",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0a0a12",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0a0a12"
+    },
+    "ios": {
+      "bundleIdentifier": "dev.cognibazaar.app",
+      "buildNumber": "1.3.9",
+      "supportsTablet": true
+    },
+    "updates": {
+      "url": "https://u.expo.dev/REPLACE_WITH_EAS_PROJECT_ID"
+    },
+    "extra": {
+      "apiUrl": "https://api.cognibazaar.dev",
+      "releasePlatform": "ios",
+      "eas": {
+        "projectId": "REPLACE_WITH_EAS_PROJECT_ID"
+      }
+    }
+  }
+}

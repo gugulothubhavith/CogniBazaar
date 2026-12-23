@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "categories": "বিভাগ",
+    "deals": "ডিল",
+    "new": "নতুন",
+    "sell": "বিক্রি",
+    "account": "অ্যাকাউন্ট",
+    "cart": "কার্ট",
+    "wishlist": "ইচ্ছেতালিকা",
+    "orders": "আমার অর্ডার",
+    "help": "সহায়তা",
+    "signIn": "সাইন ইন",
+    "signOut": "সাইন আউট"
+  },
+  "search": {
+    "placeholder": "পণ্য, ব্র্যান্ড খুঁজুন…"
+  },
+  "product": {
+    "addToCart": "কার্টে যোগ করুন",
+    "buyNow": "এখনই কিনুন",
+    "outOfStock": "স্টকে নেই",
+    "inStock": "স্টকে আছে"
+  },
+  "cart": {
+    "title": "আপনার কার্ট",
+    "empty": "আপনার কার্ট খালি",
+    "total": "মোট",
+    "checkout": "চেকআউটে যান"
+  },
+  "common": {
+    "loading": "লোড হচ্ছে…",
+    "save": "সংরক্ষণ",
+    "cancel": "বাতিল",
+    "close": "বন্ধ",
+    "search": "খুঁজুন"
+  },
+  "language": {
+    "title": "ভাষা নির্বাচন করুন"
+  }
+}

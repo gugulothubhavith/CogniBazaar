@@ -1,0 +1,131 @@
+{
+  "nav": {
+    "categories": "श्रेणियाँ",
+    "deals": "डील्स",
+    "new": "नया",
+    "sell": "बेचें",
+    "rewards": "रिवॉर्ड्स",
+    "collections": "कलेक्शन",
+    "account": "खाता",
+    "cart": "कार्ट",
+    "wishlist": "विशलिस्ट",
+    "orders": "मेरे ऑर्डर",
+    "help": "सहायता",
+    "signIn": "साइन इन",
+    "signOut": "साइन आउट"
+  },
+  "search": {
+    "placeholder": "उत्पाद, ब्रांड और बहुत कुछ खोजें…",
+    "noResults": "“{query}” के लिए कुछ नहीं मिला",
+    "suggestions": "सुझाव",
+    "clear": "खोज साफ़ करें"
+  },
+  "product": {
+    "addToCart": "कार्ट में डालें",
+    "buyNow": "अभी खरीदें",
+    "outOfStock": "स्टॉक में नहीं",
+    "inStock": "स्टॉक में है",
+    "onlyLeft": "केवल {count} बचे",
+    "priceHistory": "मूल्य इतिहास",
+    "specifications": "विशिष्टताएँ",
+    "reviews": "समीक्षाएँ",
+    "ratingCount": "{count, plural, =0 {कोई रेटिंग नहीं} one {# रेटिंग} other {# रेटिंग}}",
+    "save": "{percent}% बचाएँ",
+    "mrp": "एमआरपी",
+    "notifyMe": "उपलब्ध होने पर सूचित करें"
+  },
+  "cart": {
+    "title": "आपका कार्ट",
+    "empty": "आपका कार्ट खाली है",
+    "emptyHint": "आप जो भी जोड़ेंगे वह यहाँ दिखेगा।",
+    "subtotal": "उप-योग",
+    "delivery": "डिलीवरी",
+    "platformFee": "प्लेटफ़ॉर्म शुल्क",
+    "discount": "छूट",
+    "total": "कुल",
+    "checkout": "चेकआउट पर जाएँ",
+    "remove": "हटाएँ",
+    "quantity": "मात्रा",
+    "itemCount": "{count, plural, =0 {कोई वस्तु नहीं} one {# वस्तु} other {# वस्तुएँ}}",
+    "freeDelivery": "मुफ़्त डिलीवरी",
+    "couponPlaceholder": "कूपन कोड",
+    "applyCoupon": "लागू करें"
+  },
+  "checkout": {
+    "title": "चेकआउट",
+    "address": "डिलीवरी पता",
+    "review": "समीक्षा",
+    "payment": "भुगतान",
+    "done": "पूर्ण",
+    "deliverHere": "यहाँ डिलीवर करें",
+    "payAmount": "{amount} का भुगतान करें",
+    "addAddress": "नया पता जोड़ें",
+    "orderSummary": "ऑर्डर सारांश",
+    "placingOrder": "आपका ऑर्डर दिया जा रहा है…",
+    "orderPlaced": "ऑर्डर दे दिया गया",
+    "estimateNote": "पार्सल उठाए जाने के बाद कूरियर डिलीवरी का अनुमान देगा।"
+  },
+  "account": {
+    "title": "मेरा खाता",
+    "profile": "प्रोफ़ाइल",
+    "orders": "ऑर्डर",
+    "addresses": "पते",
+    "wishlist": "विशलिस्ट",
+    "security": "सुरक्षा",
+    "notifications": "सूचनाएँ",
+    "language": "भाषा",
+    "privacy": "गोपनीयता",
+    "signedInAs": "{email} के रूप में साइन इन"
+  },
+  "auth": {
+    "signIn": "साइन इन",
+    "signUp": "खाता बनाएँ",
+    "email": "ईमेल पता",
+    "password": "पासवर्ड",
+    "forgotPassword": "पासवर्ड भूल गए?",
+    "continueWith": "{provider} से जारी रखें",
+    "or": "या",
+    "verifyEmail": "अपना ईमेल सत्यापित करें",
+    "codeSent": "हमने {email} पर एक कोड भेजा है",
+    "resendCode": "दूसरा कोड भेजें"
+  },
+  "errors": {
+    "generic": "कुछ गलत हो गया। कृपया फिर कोशिश करें।",
+    "network": "हम सर्वर तक नहीं पहुँच सके। अपना कनेक्शन जाँचें।",
+    "notFound": "वह पृष्ठ नहीं मिला।",
+    "unauthorized": "जारी रखने के लिए साइन इन करें।",
+    "forbidden": "आपके पास इसकी पहुँच नहीं है।",
+    "validation": "कृपया चिह्नित फ़ील्ड जाँचें।"
+  },
+  "common": {
+    "loading": "लोड हो रहा है…",
+    "save": "सहेजें",
+    "cancel": "रद्द करें",
+    "close": "बंद करें",
+    "back": "वापस",
+    "next": "आगे",
+    "retry": "फिर कोशिश करें",
+    "saved": "सहेजा गया",
+    "search": "खोजें",
+    "filters": "फ़िल्टर",
+    "sort": "क्रमबद्ध करें",
+    "apply": "लागू करें",
+    "clearAll": "सब साफ़ करें"
+  },
+  "language": {
+    "title": "भाषा चुनें",
+    "subtitle": "चुनें कि CogniBazaar आपसे कैसे बात करे। आपके खाते में सहेजा जाता है।",
+    "current": "वर्तमान भाषा",
+    "partial": "आंशिक रूप से अनुवादित — बिना अनुवाद वाला पाठ अंग्रेज़ी में रहेगा।"
+  },
+  "offline": {
+    "title": "कनेक्शन टूट गया",
+    "retry": "फिर कोशिश करें",
+    "checking": "जाँच हो रही है…",
+    "auto": "हम अपने आप भी जाँच रहे हैं।",
+    "restored": "कनेक्शन बहाल हो गया।",
+    "blocked": "इसके लिए कनेक्शन चाहिए। ऑनलाइन होने पर फिर कोशिश करें।",
+    "bannerBody": "आप यह पेज देखना जारी रख सकते हैं, लेकिन ऑनलाइन आने तक कोई बदलाव सहेजा नहीं जा सकेगा।",
+    "dismiss": "बंद करें"
+  }
+}

@@ -1,13 +1,13 @@
 <div align="center">
-  <img src="assets/showcase/01-storefront-hero.jpg" alt="CogniBazaar — The Intelligent Marketplace" width="100%" />
+  <img src="assets/showcase/01-storefront-hero.jpg" alt="CogniBazaar — The Intelligent B2B2C Marketplace" width="100%" />
 
   <br />
 
-  # 🛍️ CogniBazaar
+  # CogniBazaar
 
   ### The Intelligent B2B2C Marketplace
 
-  *Aurora gradients · glassmorphism · bento grids · on-device AI · four platforms from one codebase*
+  *Storefront · Seller Portal · Admin Control Plane · Modular NestJS API · Desktop (Tauri) · Mobile (Expo)*
 
   [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
   [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
@@ -15,58 +15,138 @@
   [![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=next.js)](https://nextjs.org/)
   [![NestJS](https://img.shields.io/badge/NestJS-10-E0234E?style=for-the-badge&logo=nestjs)](https://nestjs.com/)
   [![Prisma](https://img.shields.io/badge/Prisma-5-2D3748?style=for-the-badge&logo=prisma)](https://www.prisma.io/)
+  [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
   [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-  [![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 
   <br />
 
   <p>
-    <a href="#-platform-architecture">Architecture</a>&nbsp;&nbsp;·&nbsp;&nbsp;
-    <a href="#-the-api--42-nestjs-modules">API Modules</a>&nbsp;&nbsp;·&nbsp;&nbsp;
-    <a href="#-on-device-ai-pipeline">AI Pipeline</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="SETUP.md">Setup Guide</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="ARCHITECTURE.md">Architecture</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="#-api-modules">API Modules</a>&nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="SHOWCASE.md">Visual Showcase</a>&nbsp;&nbsp;·&nbsp;&nbsp;
-    <a href="SECURITY.md">Security Policy</a>
+    <a href="SECURITY.md">Security Policy</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="CONTRIBUTING.md">Contributing</a>&nbsp;&nbsp;·&nbsp;&nbsp;
+    <a href="CHANGELOG.md">Changelog</a>
   </p>
-
-  > This repository is a **public architectural showcase**. The proprietary source code — including AI training pipelines, Rust desktop clients, Kubernetes manifests, and the complete NestJS backend — resides in a private enterprise repository.
 </div>
 
 ---
 
-## 📖 What is CogniBazaar?
+## Overview
 
-CogniBazaar is a full-stack, AI-native B2B2C marketplace ecosystem. It connects wholesale suppliers, retail vendors, and end consumers across **four platforms** — Web, Admin Portal, Desktop (macOS/Windows), and Mobile (iOS/Android) — powered by a single monorepo and a unified NestJS API.
+**CogniBazaar** is a full-stack B2B2C marketplace monorepo connecting wholesale/retail sellers, consumers, and platform operators across **web, desktop, and mobile** — backed by a single modular NestJS API and a unified PostgreSQL database.
 
-The storefront features a premium **"$1M" design language**: aurora gradients, glassmorphism panels, grain/noise overlays, bento grids, kinetic typography (Sora + Inter), and a motion stack built on Framer Motion, GSAP, and Lenis smooth scroll. Every pixel is backed by an HSL CSS-variable token system shared across the entire workspace.
+### At a Glance
 
-The AI layer is not a third-party wrapper — it is a **fully proprietary training pipeline** that fine-tunes three on-device models (Cogni-Chat, Cogni-Guard, Cogni-Embed) via QLoRA on custom marketplace datasets, all within a 4 GB memory budget.
+| Layer | Technology | Scale in Repo |
+|---|---|---|
+| **Storefront + Seller Portal** (`apps/web`) | Next.js 15 (App Router, Turbopack), React 19, Tailwind CSS, Zustand, TanStack Query, next-intl (6 locales), Three.js / R3F, Framer Motion, GSAP, Lenis | **59** pages (`app/**/page.tsx`) |
+| **Admin Control Plane** (`apps/admin`) | Vite 6, React 19, React Router 7, TanStack Query, Recharts, Socket.IO | **33** pages (`src/pages/*.tsx`) |
+| **Core API** (`apps/api`) | NestJS 10, Prisma 5, PostgreSQL 16 + pgvector, Redis, Socket.IO, Swagger, Prometheus | **42** feature/infra modules (`43` `*.module.ts` incl. `AppModule`) |
+| **Database Schema** (`apps/api/prisma`) | Single unified PostgreSQL Prisma schema + versioned SQL migrations | **61** Prisma models |
+| **Desktop Clients** (`desktop/`) | Tauri v2 (Rust + system WebView) | Windows + macOS targets |
+| **Mobile Apps** (`mobile/`) | Expo 52 / React Native 0.76.5, React 19 | Android + iOS targets |
+| **Automated Tests** | Jest + Supertest (API), Vitest + Testing Library (Web/Admin), Playwright (E2E) | **36** test/spec files |
 
 ---
 
-## 🏗️ Platform Architecture
+## Quick Start
 
+### Prerequisites
+
+- **Node.js >= 20** and **npm >= 10** (see [`.nvmrc`](.nvmrc))
+- **Docker Desktop / Docker Engine** (for PostgreSQL + pgvector, Redis, and MinIO)
+- Optional: **Rust (`rustup`)** for Tauri desktop builds; **Expo CLI** for mobile apps
+
+### 1. Install & Configure Environment
+
+```bash
+git clone https://github.com/gugulothubhavith/CogniBazaar.git
+cd CogniBazaar
+
+# Copy the root environment template and fill in local secrets
+cp .env.example .env
+
+# Install all workspace dependencies
+npm install
 ```
+
+Generate strong local secrets for `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `DOC_SIGNING_SECRET`:
+
+```bash
+openssl rand -base64 48
+```
+
+> Configuration is single-sourced from the repository-root [`.env.example`](.env.example). Optional integrations (NVIDIA NIM AI, Razorpay, Google/Apple/Microsoft OAuth, Resend, Twilio, FCM, Meilisearch, ClickHouse) degrade gracefully or stay disabled when left blank in development.
+
+### 2. Start Data Services (Docker Compose)
+
+```bash
+# Starts PostgreSQL 16 (pgvector), Redis 7, and MinIO
+npm run docker:data
+
+# Optional profiles
+docker compose --profile search up -d      # Meilisearch (:7700)
+docker compose --profile analytics up -d   # ClickHouse (:8123)
+```
+
+### 3. Push Schema, Run Migrations & Seed
+
+```bash
+# Generate Prisma client & apply schema migrations
+npm run generate --workspace @cognibazaar/db
+npm run migrate:deploy --workspace @cognibazaar/db
+
+# Seed demo catalog, categories, banners, coupons, flags & local dev accounts
+npm run db:seed
+```
+
+### 4. Run the Applications
+
+Run each app in its own terminal from the repository root:
+
+```bash
+npm run dev:api     # NestJS API          → http://localhost:4000/api  (Swagger: /api/docs)
+npm run dev         # Next.js storefront  → http://localhost:3000
+npm run dev:admin   # Vite admin portal   → http://localhost:4200
+```
+
+> On Windows, [`cognibazaar.bat`](cognibazaar.bat) provides an interactive menu to manage services and dev servers. For full environment configuration, desktop/mobile setup, production checklist, and troubleshooting, see **[SETUP.md](SETUP.md)**.
+
+### Local Development Demo Accounts
+
+When `SEED_ADMIN_PASSWORD` is not set in `.env`, `npm run db:seed` creates local evaluation accounts (`admin@cognibazaar.dev` / `customer@cognibazaar.dev` / `seller@cognibazaar.dev` — see [`apps/api/prisma/seed.ts`](apps/api/prisma/seed.ts)). **Never** run default seed credentials in production; override `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` before seeding any shared environment.
+
+---
+
+## Platform Architecture
+
+```text
 CogniBazaar/
 ├── apps/
-│   ├── web/          Next.js 15 · React 19 · Tailwind — Customer storefront + seller portal       :3000
-│   ├── admin/        Vite 6 · React 19 · Million.js · React Router 7 — Admin control plane         :4200
-│   └── api/          NestJS 10 · Prisma 5 · 42 modules — Core REST API + Swagger                   :4000
+│   ├── web/              Next.js 15 storefront + seller portal (59 pages)       :3000
+│   ├── admin/            Vite 6 + React 19 admin control plane (33 pages)       :4200
+│   └── api/              NestJS 10 + Prisma 5 REST/WS API (42 domain modules)   :4000
 ├── packages/
-│   ├── config/       Shared Tailwind preset (aurora tokens, radius scale, animations) + tsconfig
-│   ├── brand/        Brand tokens (violet→magenta→cyan aurora ramp), logo SVGs, favicons
-│   ├── ui/           Shared React components (cn, GradientText, GlassCard)
-│   ├── types/        Shared TypeScript + Zod API contracts
-│   └── db/           Prisma schema references + seed delegation
+│   ├── brand/            Brand tokens, logo SVG assets, Logo component
+│   ├── config/           Shared Tailwind preset + base tsconfig
+│   ├── db/               Prisma generate/migrate/seed script delegation
+│   ├── types/            Shared TypeScript + Zod API contracts
+│   └── ui/               Shared UI utilities and components
 ├── desktop/
-│   ├── mac/          Tauri (Rust + WebView) — macOS native client
-│   └── windows/      Tauri (Rust + WebView) — Windows native client
+│   ├── mac/              Tauri v2 macOS client (Rust + WebView)
+│   └── windows/          Tauri v2 Windows client (Rust + WebView)
 ├── mobile/
-│   ├── android/      Expo / React Native — Android app
-│   └── ios/          Expo / React Native — iOS app
-├── ai-training/      Three-model training kit — Cogni-Chat · Cogni-Guard · Cogni-Embed
-├── deploy/k8s/       Kubernetes manifests (Deployments, Services, Ingress, HPA, PDB, NetworkPolicy)
-├── e2e/              Playwright end-to-end test suites
-└── docs/             10 internal documentation files (Architecture, Database, API, Security, etc.)
+│   ├── android/          Expo / React Native Android app
+│   └── ios/              Expo / React Native iOS app
+├── deploy/
+│   └── k8s/              Hardened reference Kubernetes manifests
+├── e2e/                  Playwright cross-app end-to-end test suite
+├── assets/showcase/      12 visual showcase captures referenced in SHOWCASE.md
+├── .github/              CI workflow & Dependabot configuration
+├── docker-compose.yml    Local stateful data services
+└── biome.json            Shared linter & formatter configuration
 ```
 
 ### System Topology
@@ -74,196 +154,116 @@ CogniBazaar/
 ```mermaid
 flowchart TD
   subgraph clients["Client Layer"]
-    W["<b>apps/web</b><br/>Next.js 15 · :3000"]
-    A["<b>apps/admin</b><br/>Vite + Million.js · :4200"]
-    D["<b>desktop/</b><br/>Tauri · Rust"]
-    M["<b>mobile/</b><br/>Expo · React Native"]
+    W["apps/web\nNext.js 15 · :3000"]
+    A["apps/admin\nVite + React 19 · :4200"]
+    D["desktop/\nTauri v2 · Rust"]
+    M["mobile/\nExpo · React Native"]
   end
 
-  subgraph api["NestJS Core API · :4000 · 42 Modules"]
-    AUTH["Auth · RBAC · JWT"]
-    CAT["Catalog · Orders · Payments"]
-    AI["AI · Embeddings · AIOps"]
-    RT["Realtime WS · Notifications"]
-    ADV["Gamification · Social · Campaigns"]
-    SEC["Threat · Audit · Security"]
+  subgraph api["NestJS Core API · :4000"]
+    AUTH["Auth · RBAC · Security · OAuth · 2FA"]
+    CAT["Catalog · Orders · Payments · Returns"]
+    AI["AI · Embeddings · AIOps · AIOS"]
+    RT["Realtime WS · Notifications · Alerts"]
+    ADV["Gamification · Social · Campaigns · CMS"]
+    OPS["Threat · Audit · Docs/PDF · Health"]
   end
 
-  subgraph ai_layer["On-Device AI Pipeline"]
-    CHAT["Cogni-Chat<br/>QLoRA · Qwen2.5-1.5B"]
-    GUARD["Cogni-Guard<br/>DeBERTa-v3 · ONNX"]
-    EMBED["Cogni-Embed<br/>BGE-small · GGUF"]
-  end
-
-  subgraph data["Persistence Layer"]
-    PG[("PostgreSQL 16<br/>+ pgvector")]
-    RD[("Redis 7<br/>Cache + BullMQ")]
-    MN[("MinIO<br/>S3-compatible")]
-    MS[("Meilisearch<br/>Search engine")]
-    CH[("ClickHouse<br/>Analytics OLAP")]
+  subgraph data["Data & Infra Layer"]
+    PG[("PostgreSQL 16\n+ pgvector")]
+    RD[("Redis 7\nCache · Throttler · IO Adapter")]
+    MN[("MinIO / S3\nUploads & PDFs")]
+    MS[("Meilisearch\nOptional profile")]
+    CH[("ClickHouse\nOptional profile")]
   end
 
   W & A --> AUTH
-  D & M -->|"GET /releases/latest"| AUTH
-  AUTH & CAT & AI & RT & ADV & SEC <--> PG
+  D & M -->|"GET /api/releases/latest/:platform"| AUTH
+  AUTH & CAT & AI & RT & ADV & OPS <--> PG
   AUTH & CAT & AI & RT <--> RD
-  CAT <--> MN
-  AI <--> EMBED
-  AI -.->|"guard layer"| GUARD
-  AI -.->|"chat inference"| CHAT
+  CAT & OPS <--> MN
+  AI -.->|"Optional"| MS
+  OPS -.->|"Optional"| CH
 ```
 
 ---
 
-## ⚙️ The API — 42 NestJS Modules
+## API Modules
 
-The backend is a **modular monolith** — one NestJS process wiring 42 domain modules via dependency injection. Every module has its own controller, service, DTOs (`class-validator`), and Prisma queries. Cross-cutting concerns (JWT auth, RBAC guards, rate limiting, audit logging) are applied globally.
+`apps/api` is a modular NestJS monolith containing **42 feature/infrastructure modules** (plus the root `AppModule` — 43 `*.module.ts` files total).
 
-### Core Commerce
+| Domain | Modules |
+|---|---|
+| **Core Commerce** | `CatalogModule`, `OrdersModule`, `PaymentsModule`, `GatewayModule`, `InvoicesModule`, `ReturnsModule`, `SellersModule`, `AddressesModule`, `SalesModule` |
+| **Auth & Security** | `AuthModule`, `SecurityModule`, `RbacModule`, `AuditModule`, `ThreatModule`, `RateLimitModule` |
+| **AI & Search** | `AiModule`, `EmbeddingModule`, `AiopsModule`, `AiosModule` |
+| **Engagement & Growth** | `CmsModule`, `CampaignsModule`, `CouponsModule`, `DiscountsModule`, `GamificationModule`, `SocialModule`, `SubscriptionsModule` |
+| **Messaging & Realtime** | `NotificationsModule`, `AlertsModule`, `SupportModule`, `RealtimeModule`, `SchedulerModule` |
+| **Platform & Infra** | `PrismaModule`, `CacheModule`, `StorageModule`, `UploadsModule`, `DocumentsModule`, `AnalyticsModule`, `ExecutiveModule`, `DbadminModule`, `ReleasesModule`, `SettingsModule`, `HealthModule` |
 
-| Module | Purpose |
-|--------|---------|
-| `AuthModule` | Register / login / refresh / me / user list · JWT access (15m) + refresh (7d) · bcrypt hashing · 3-role RBAC (`customer` · `seller` · `admin`) |
-| `CatalogModule` | Categories · sellers · products · price history · filtered/sorted/paginated browse · slug-based lookup |
-| `OrdersModule` | Create order from line items · list caller's orders · get single order · denormalized `OrderItem` for historical stability |
-| `PaymentsModule` | Payment gateway integration · tokenized PAN handling · transaction lifecycle |
-| `InvoicesModule` | GST-compliant invoice generation · AWB tracking · PDF document pipeline |
-| `ReturnsModule` | Return/replacement eligibility checks · return lifecycle management |
-| `SellersModule` | Seller onboarding · KYC verification (GSTIN + PAN) · seller profile management |
+### AI & Semantic Search
 
-### Intelligence Layer
-
-| Module | Purpose |
-|--------|---------|
-| `AiModule` | Content-based recommendations · regression price forecasting · templated NLG summaries · lexical search ranking · market insights |
-| `EmbeddingModule` | pgvector-backed semantic search · NVIDIA embedding API with FNV-1a fallback · cosine similarity product matching |
-| `AiopsModule` | Automated anomaly detection · system health monitoring · predictive scaling signals |
-| `AiosModule` | AI orchestration service — routes between chat, guard, and embed models |
-| `ThreatModule` | Real-time threat detection · request heuristics · IP velocity analysis · geolocation anomaly flagging |
-
-### Platform Services
-
-| Module | Purpose |
-|--------|---------|
-| `CmsModule` | Homepage ad grid (8-column slots) · feature flag toggles · public reads / admin-only writes |
-| `ReleasesModule` | App version management per platform (`windows`·`mac`·`android`·`ios`) · channels (`stable`·`beta`) · staged rollout (`rolloutPct` 0–100) · mandatory update flags |
-| `GamificationModule` | Loyalty tokens · reward tiers · seller performance ranking · event tracking via Redis/BullMQ |
-| `SocialModule` | Community features · social interactions · user engagement |
-| `CampaignsModule` | Marketing campaign orchestration · targeted promotions |
-| `CouponsModule` / `DiscountsModule` | Coupon generation and validation · dynamic discount rules |
-| `SubscriptionsModule` | Recurring order management · subscription billing |
-| `NotificationsModule` / `AlertsModule` | Multi-channel notification fan-out (email/push/in-app) · admin alerting |
-| `SupportModule` | Customer support ticket system · AI-triaged routing |
-| `RealtimeModule` | WebSocket gateway · `EntityChangeInterceptor` broadcasts mutations to open admin sessions for live cache invalidation |
-| `SchedulerModule` | Cron-based background jobs · scheduled task orchestration |
-
-### Infrastructure
-
-| Module | Purpose |
-|--------|---------|
-| `PrismaModule` | Global database access via Prisma 5 · SQLite (dev) / PostgreSQL 16 (prod) |
-| `CacheModule` | Redis-backed caching layer · hot-read optimization |
-| `StorageModule` | MinIO/S3-compatible object storage · signed URL generation |
-| `UploadsModule` | File upload pipeline · image processing |
-| `RbacModule` | Fine-grained permission system beyond the 3-role model |
-| `AuditModule` | Immutable audit trail of admin mutations |
-| `AnalyticsModule` / `ExecutiveModule` | Real-time dashboards · GMV tracking · Recharts-powered visualizations |
-| `DbadminModule` | Database administration utilities |
-| `HealthModule` | Liveness probe · DB row counts · `/api/health` endpoint |
-| `DocumentsModule` | AWB/shipping document management |
-| `SalesModule` | Sales analytics and reporting |
-| `SettingsModule` | Platform-wide configuration management |
-| `AddressesModule` | Customer address CRUD · default address management |
-
-### Global Guards & Interceptors
-
-| Guard/Interceptor | Scope | Purpose |
-|---|---|---|
-| `ThrottlerGuard` | Global `APP_GUARD` | Redis-backed rate limiting — 120 req/min default, per-route `@Throttle` overrides |
-| `JwtAuthGuard` | Per-route | Verifies `Authorization: Bearer` access JWT, populates `req.user` |
-| `RolesGuard` | Per-route | Checks `@Roles(...)` decorator against `req.user.role` |
-| `EntityChangeInterceptor` | Global `APP_INTERCEPTOR` | Broadcasts mutations over WebSocket so admin UIs invalidate caches live |
+- **`AiModule` / `LlmService`** — Integrates with any OpenAI-compatible NVIDIA NIM endpoint when `NVIDIA_API_KEY` is configured (`NVIDIA_BASE_URL`, `NVIDIA_MODEL`), with deterministic local heuristic fallbacks when unset.
+- **`EmbeddingModule`** — Supports vector embeddings via `NVIDIA_EMBED_MODEL` stored in PostgreSQL (`pgvector`), with a local hashing fallback so semantic search works out of the box without external keys.
+- **`AiopsModule` / `AiosModule`** — System metrics, Prometheus gauges (`/metrics`), automated health signals, bug reporting, and AI orchestration endpoints.
 
 ---
 
-## 🤖 On-Device AI Pipeline
+## Scripts & Quality Checks
 
-The `ai-training/` directory contains a complete, production-grade training kit for three specialized models that run entirely on-device within a **4 GB memory budget**:
-
-| Model | Base | Format | Size | Purpose |
-|-------|------|--------|------|---------|
-| **Cogni-Chat** | Qwen2.5-1.5B-Instruct | GGUF Q8_0 | ~1.60 GB | All chat, tool-calling, JSON generation — role-conditioned for all 4 user roles |
-| **Cogni-Guard** | DeBERTa-v3-small | ONNX int8 | ~0.09 GB | Injection/jailbreak classifier — runs *before* every LLM inference |
-| **Cogni-Embed** | BGE-small-en-v1.5 | GGUF Q8_0 | ~0.13 GB | Real semantic search — replaces the FNV-1a lexical fallback |
-
-**Training pipeline** (6-stage data build → QLoRA fine-tune → merge & quantize → eval):
-- **Data stages**: Public dataset download → synthetic tool-calling trace generation → adversarial safety corpus → role-conditioned FAQ pairs → merge/dedupe/split → pre-flight validation gate
-- **`60_validate.py`** blocks training on malformed records, train/test leakage, missing safety data, and any state-changing tool call that lacks a confirmation exchange
-- **`autotune.py`** runs 14 candidate shapes (largest first) with real forward/backward passes to find the maximum sequence length that fits in VRAM
-- **Security model**: The role decides *which tools exist* — capabilities the caller may not use are never advertised to the model. Three layers enforce this: registry filtering, server authorization via JWT + RBAC, and ownership scoping that rewrites queries to filter by the caller's ID
-
----
-
-## 🎨 Design System
-
-The storefront's visual language is a curated system of **HSL CSS-variable tokens**, shared via a Tailwind preset across all workspaces:
-
-| Element | Implementation |
-|---------|---------------|
-| **Aurora gradient** | `#7C3AED` (violet) → `#DB2777` (magenta) → `#06B6D4` (cyan) · 18s infinite pan animation |
-| **Glassmorphism** | `.glass` — `backdrop-blur-xl bg-white/5 border-white/10` · `.glass-strong` variant |
-| **Grain overlay** | SVG `feTurbulence` fractal noise · `mix-blend-mode: overlay` · applied to `<body>` globally |
-| **Typography** | Display: **Sora** (500–800) · Body: **Inter** · `font-feature-settings: "ss01","cv01"` |
-| **Motion stack** | Framer Motion (scroll-reveal, gestures) · GSAP (timelines) · Lenis (smooth scroll, `lerp: 0.1`) · AutoAnimate (list transitions) |
-| **Dark-first theming** | `next-themes` with `defaultTheme="dark"` · `.dark` class swaps all HSL variables |
-| **Component primitives** | Radix UI + `class-variance-authority` + `clsx`/`tailwind-merge` · Icons: Lucide · Toasts: Sonner |
+| Command | Description |
+|---|---|
+| `npm run lint` | Run Biome lint & format checks across the monorepo |
+| `npm run lint:fix` | Auto-fix lint/format issues with Biome |
+| `npm run typecheck` | Run TypeScript type checks across all workspaces |
+| `npm test` | Run unit tests across all workspaces (Jest + Vitest) |
+| `npm run build` | Build all workspaces (`web`, `admin`, `api`) |
+| `npm run test:e2e` | Run Playwright E2E tests (`e2e/playwright.config.ts`) |
+| `npm run lighthouse` | Run Lighthouse CI assertions (`lighthouserc.json`) |
+| `npm run docker:data` | Start PostgreSQL (pgvector), Redis, and MinIO |
+| `npm run docker:down` | Stop all Docker Compose services |
+| `npm run docker:logs` | Stream Docker Compose service logs |
 
 ---
 
-## 🐳 Infrastructure (Docker Compose)
+## Deployment & Operations
 
-Docker runs the stateful data services only — the three Node.js applications run on the host for fast reload and native debugging:
-
-| Service | Image | Purpose | Default Port |
-|---------|-------|---------|-------------|
-| **PostgreSQL** | `pgvector/pgvector:pg16` | Transactional DB + vector embeddings | `:5432` |
-| **Redis** | `redis:7-alpine` | Cache · rate-limit counters · BullMQ · Socket.IO fan-out | `:6379` |
-| **MinIO** | `minio/minio:latest` | S3-compatible object storage (seller uploads, generated PDFs) | `:9000` / `:9001` |
-| **Meilisearch** | `getmeili/meilisearch:v1.11` | Product search + faceted filters *(profile-gated)* | `:7700` |
-| **ClickHouse** | `clickhouse/clickhouse-server:24-alpine` | Columnar analytics event store *(profile-gated)* | `:8123` |
-
-All containers run with `no-new-privileges` security hardening and health checks.
+- **Docker Compose** ([`docker-compose.yml`](docker-compose.yml)) runs the stateful data services locally with `no-new-privileges`, resource limits, and health checks.
+- **Kubernetes** ([`deploy/k8s/cognibazaar.yaml`](deploy/k8s/cognibazaar.yaml)) provides hardened reference manifests (`restricted` Pod Security namespace, default-deny NetworkPolicies, PDBs, HPAs, TLS Ingress, and placeholder `Secret` template). Replace all `CHANGE_ME` values via Sealed Secrets / External Secrets Operator before deploying.
+- **Desktop & Mobile Releases** — See [`desktop/README.md`](desktop/README.md), [`desktop/RELEASE.md`](desktop/RELEASE.md), and [`mobile/README.md`](mobile/README.md).
 
 ---
 
-## ☸️ Kubernetes Deployment
+See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the full design overview (authentication flow, realtime invalidation, document signing, company registry, and localization).
 
-Production-grade K8s manifests in `deploy/k8s/` define Deployments, Services, Ingress, HPA (Horizontal Pod Autoscaler), PDB (Pod Disruption Budgets), and NetworkPolicies for the complete stack.
+## Visual Showcase
 
----
+Walk through 12 core storefront, seller, admin, and mobile screens with architectural deep-dives:
 
-## 📸 Visual Showcase
-
-A comprehensive visual walkthrough of all 12 key interfaces — from the aurora-gradient hero to the executive analytics dashboard — with technical deep-dives explaining how each feature works under the hood.
-
-**👉 [View the full SHOWCASE.md →](SHOWCASE.md)**
+**[View SHOWCASE.md →](SHOWCASE.md)**
 
 ---
 
-## 🔐 Security
+## Security
 
-JWT auth with stateless verification · 3-role RBAC enforced server-side · Redis-backed global rate limiting · Prisma parameterized queries (zero raw SQL) · Helmet security headers · CORS allowlist · `class-validator` input sanitization · AI prompt injection defense via Cogni-Guard.
+Argon2id password hashing (with transparent legacy bcrypt rehash), TOTP MFA (`otplib`), scoped `httpOnly` refresh cookies (`cb_refresh`), Google/Apple/Microsoft OAuth, fine-grained RBAC, Redis-backed global rate limiting, Helmet with explicit CSP, fail-closed environment validation, raw-body webhook HMAC verification, and real-time threat heuristics.
 
-**👉 [Read the full Security Policy →](SECURITY.md)**
+**[Read SECURITY.md →](SECURITY.md)**
 
 ---
 
-## 📄 License
+## Contributing & Community
 
-This project's public documentation and showcase assets are available under the **MIT License**. See the [LICENSE](LICENSE) file for the full text.
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md).
+
+---
+
+## License
+
+CogniBazaar is released under the **MIT License**. See [LICENSE](LICENSE) for the full text.
 
 ---
 
 <div align="center">
-  <sub>Engineered by <a href="https://github.com/gugulothubhavith"><b>Gugulothu Bhavith</b></a></sub>
+  <sub>Created by <a href="https://github.com/gugulothubhavith"><b>Gugulothu Bhavith</b></a></sub>
 </div>

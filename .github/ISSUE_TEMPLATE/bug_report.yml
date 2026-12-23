@@ -1,0 +1,61 @@
+name: Bug Report
+description: Report a reproducible bug in CogniBazaar
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For **security vulnerabilities**, please follow [SECURITY.md](../../SECURITY.md) instead of opening a public issue.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - apps/web (Storefront / Seller Portal)
+        - apps/admin (Admin Control Plane)
+        - apps/api (NestJS API / Database)
+        - desktop (Windows / macOS Tauri)
+        - mobile (Android / iOS Expo)
+        - Docker / Kubernetes / CI
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Run ...
+        2. Navigate to ...
+        3. Click ...
+        4. Observe error ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: |
+        - OS:
+        - Node version:
+        - Browser / Device:
+        - Commit / Branch:
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Screenshots
+      description: Paste any relevant logs (remove tokens, secrets, or personal data first).

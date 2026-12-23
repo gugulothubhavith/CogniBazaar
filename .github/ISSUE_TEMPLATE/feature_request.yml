@@ -1,0 +1,38 @@
+name: Feature Request
+description: Suggest an improvement or new capability for CogniBazaar
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target Area
+      options:
+        - apps/web (Storefront / Seller Portal)
+        - apps/admin (Admin Control Plane)
+        - apps/api (NestJS API / Database)
+        - desktop (Windows / macOS Tauri)
+        - mobile (Android / iOS Expo)
+        - packages/* (Shared libraries)
+        - Infra / CI / Docs
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe the behavior, API contract, or UI flow you envision.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Optional alternatives or trade-offs.

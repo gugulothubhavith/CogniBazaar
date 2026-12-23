@@ -41,7 +41,7 @@ AI-driven product discovery combining content-based recommendations with semanti
 
 - **Recommendations API**: `GET /api/ai/recommendations?productId=<id>&limit=6` returns ranked similar products via content-based similarity scoring in the `AiModule`.
 - **Semantic search**: `EmbeddingService` uses the NVIDIA embedding API when `NVIDIA_EMBED_MODEL` is set, storing vectors in PostgreSQL via **pgvector**. Falls back to 256-dimension FNV-1a feature hashing when no GPU is available.
-- **Cogni-Embed** (BGE-small-en-v1.5, GGUF Q8_0, ~130MB) replaces the lexical fallback with real semantic search — "warm clothes for a snowy hike" matches insulated jackets even without keyword overlap.
+- **Semantic search embeddings**: Configured via `NVIDIA_EMBED_MODEL` (`EmbeddingService` stores vectors in PostgreSQL with **pgvector**), falling back to a local hashing encoder so semantic similarity works out of the box without external API keys.
 - **Client state**: Zustand stores (`cart.ts`, `wishlist.ts`) manage cart and wishlist client-side. TanStack Query handles server-state caching with `staleTime: 60s`.
 </details>
 
@@ -161,7 +161,7 @@ Personalized portal for order tracking, address management, wishlist, reviews, n
 - **Route structure**: `/account/` with sub-routes for orders, wishlist, addresses, profile, cards, devices, notifications, privacy, language, activity, reviews, questions, and feedback.
 - **Order API**: `GET /api/orders` returns the caller's orders (scoped by JWT). `GET /api/orders/:id` returns a single order with line items.
 - **Order lifecycle**: Status transitions: `placed → packed → shipped → out_for_delivery → delivered → cancelled`. Each `Order` has optional `trackingId` and `courier` fields.
-- **AI customer support**: The `SupportModule` integrates with Cogni-Chat for AI-triaged ticket routing. The AI assistant is **read-only** — it explains how to cancel, return, or refund, and can check eligibility, but never executes state-changing actions without explicit user confirmation.
+- **AI customer support**: The `SupportModule` integrates with the API's AI assistant (`AiModule` / `LlmService`) to help explain order, return, and refund flows without bypassing user confirmation or server-side authorization.
 - **Address management**: `AddressesModule` provides CRUD with one `isDefault` address per user.
 </details>
 
@@ -198,7 +198,7 @@ The centralized control plane for platform oversight — real-time dashboards, u
 <details>
 <summary><b>🔧 Technical Deep Dive</b></summary>
 
-- **App**: `apps/admin` — Vite 6 + React 19 + Million.js (`auto` mode for fast re-renders of large tables/charts) + React Router 7.
+- **App**: `apps/admin` — Vite 6 + React 19 + React Router 7 + TanStack Query 5 + Recharts 2.
 - **Live API integration**: Unlike the storefront, the admin calls the **live API** via a typed `fetch` client (`src/lib/api.ts`) with Bearer JWT authentication. The Vite dev server proxies `/api` → `:4000`.
 - **Pages**: Login, dashboard (Recharts analytics), ads (8-column grid), feature flags, releases, products, categories, sellers, users, not-found.
 - **CMS endpoints**: `POST/PATCH/DELETE /api/cms/ads` and `/api/cms/flags` — all gated by `@Roles("admin")`. Public reads for the storefront.

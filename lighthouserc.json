@@ -1,0 +1,49 @@
+{
+  "ci": {
+    "collect": {
+      "url": [
+        "http://localhost:3000/",
+        "http://localhost:3000/categories",
+        "http://localhost:3000/category/electronics",
+        "http://localhost:3000/product/p-electronics-1",
+        "http://localhost:3000/account"
+      ],
+      "startServerCommand": "npm run start --workspace apps/web",
+      "startServerReadyPattern": "Ready in|started server|Local:",
+      "numberOfRuns": 3,
+      "settings": {
+        "preset": "desktop"
+      }
+    },
+    "assert": {
+      "assertions": {
+        "categories:performance": ["error", { "minScore": 0.9 }],
+        "categories:accessibility": ["error", { "minScore": 0.9 }],
+        "categories:best-practices": ["error", { "minScore": 0.9 }],
+        "categories:seo": ["error", { "minScore": 0.9 }],
+
+        "first-contentful-paint": ["warn", { "maxNumericValue": 2000 }],
+        "largest-contentful-paint": ["error", { "maxNumericValue": 2500 }],
+        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1 }],
+        "total-blocking-time": ["warn", { "maxNumericValue": 300 }],
+        "interactive": ["warn", { "maxNumericValue": 3500 }],
+
+        "resource-summary:script:size": ["error", { "maxNumericValue": 350000 }],
+        "resource-summary:stylesheet:size": ["warn", { "maxNumericValue": 80000 }],
+        "resource-summary:image:size": ["warn", { "maxNumericValue": 500000 }],
+        "resource-summary:font:size": ["warn", { "maxNumericValue": 150000 }],
+        "resource-summary:total:size": ["error", { "maxNumericValue": 1600000 }],
+        "resource-summary:third-party:count": ["warn", { "maxNumericValue": 15 }],
+
+        "unused-javascript": ["warn", { "maxNumericValue": 150000 }],
+        "uses-responsive-images": "warn",
+        "uses-text-compression": "error",
+        "uses-optimized-images": "warn",
+        "modern-image-formats": "warn"
+      }
+    },
+    "upload": {
+      "target": "temporary-public-storage"
+    }
+  }
+}

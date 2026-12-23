@@ -1,0 +1,382 @@
+# ── CogniBazaar — Kubernetes manifests (hardened reference topology) ─────────
+# Apply with:  kubectl apply -f deploy/k8s/cognibazaar.yaml
+# Assumes images cognibazaar/{api,web,admin} are pushed and an nginx ingress +
+# cert-manager are installed.
+#
+# SECURITY NOTES (PLAN.md P1-INF-1..4):
+#   • The Secret below is a TEMPLATE. Do NOT commit real values — use Sealed
+#     Secrets / External Secrets Operator and enable etcd encryption-at-rest.
+#   • Postgres/Redis here are single-replica for reference only; in production
+#     use a managed DB (RDS/Cloud SQL) or an operator (CloudNativePG) with HA +
+#     automated backups, and a managed/replicated Redis with auth.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cognibazaar
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cognibazaar-secrets
+  namespace: cognibazaar
+type: Opaque
+# TEMPLATE ONLY — replace via a secret store; never commit real secrets.
+stringData:
+  DATABASE_URL: postgresql://cognibazaar:CHANGE_ME@postgres:5432/cognibazaar?schema=public
+  REDIS_URL: redis://:CHANGE_ME@redis:6379
+  JWT_ACCESS_SECRET: CHANGE_ME_32B_RANDOM_ACCESS
+  JWT_REFRESH_SECRET: CHANGE_ME_32B_RANDOM_REFRESH
+  DOC_SIGNING_SECRET: CHANGE_ME_32B_RANDOM_SIGNING
+  METRICS_TOKEN: CHANGE_ME_METRICS
+  RAZORPAY_KEY_ID: ""
+  RAZORPAY_KEY_SECRET: ""
+  RAZORPAY_WEBHOOK_SECRET: ""
+  REDIS_PASSWORD: CHANGE_ME
+  POSTGRES_PASSWORD: CHANGE_ME
+---
+# ── Default-deny NetworkPolicy + explicit allows (P1-INF-4) ──
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: default-deny, namespace: cognibazaar }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-dns, namespace: cognibazaar }
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to: []
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-ingress-to-apps, namespace: cognibazaar }
+spec:
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [api, web, admin] }] }
+  policyTypes: [Ingress]
+  ingress:
+    - {} # ingress controller → web/admin/api (scope by namespaceSelector in prod)
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-api-to-data, namespace: cognibazaar }
+spec:
+  podSelector: { matchLabels: { app: api } }
+  policyTypes: [Egress]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: postgres } } }]
+      ports: [{ protocol: TCP, port: 5432 }]
+    - to: [{ podSelector: { matchLabels: { app: redis } } }]
+      ports: [{ protocol: TCP, port: 6379 }]
+    - to: [] # external HTTPS (Razorpay, NVIDIA NIM)
+      ports: [{ protocol: TCP, port: 443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: allow-data-from-api, namespace: cognibazaar }
+spec:
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [postgres, redis] }] }
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: api } } }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: postgres, namespace: cognibazaar }
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      securityContext: { fsGroup: 999, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - { name: POSTGRES_USER, value: cognibazaar }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: cognibazaar-secrets, key: POSTGRES_PASSWORD } } }
+            - { name: POSTGRES_DB, value: cognibazaar }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports: [{ containerPort: 5432 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "cognibazaar"] }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            exec: { command: ["pg_isready", "-U", "cognibazaar"] }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "250m", memory: "512Mi" }
+            limits: { cpu: "1", memory: "1Gi" }
+          volumeMounts: [{ name: pgdata, mountPath: /var/lib/postgresql/data }]
+  volumeClaimTemplates:
+    - metadata: { name: pgdata }
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: { requests: { storage: 10Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: postgres, namespace: cognibazaar }
+spec:
+  selector: { app: postgres }
+  ports: [{ port: 5432, targetPort: 5432 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: redis, namespace: cognibazaar }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: redis } }
+  template:
+    metadata: { labels: { app: redis } }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: ["redis-server", "--requirepass", "$(REDIS_PASSWORD)", "--appendonly", "yes"]
+          env:
+            - { name: REDIS_PASSWORD, valueFrom: { secretKeyRef: { name: cognibazaar-secrets, key: REDIS_PASSWORD } } }
+          ports: [{ containerPort: 6379 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          readinessProbe:
+            exec: { command: ["sh", "-c", "redis-cli -a \"$REDIS_PASSWORD\" ping | grep -q PONG"] }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits: { cpu: "500m", memory: "256Mi" }
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes: [{ name: data, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: redis, namespace: cognibazaar }
+spec:
+  selector: { app: redis }
+  ports: [{ port: 6379, targetPort: 6379 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: api, namespace: cognibazaar }
+spec:
+  replicas: 3
+  selector: { matchLabels: { app: api } }
+  template:
+    metadata: { labels: { app: api } }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: api
+          image: cognibazaar/api:latest
+          ports: [{ containerPort: 4000 }]
+          envFrom: [{ secretRef: { name: cognibazaar-secrets } }]
+          env:
+            - { name: NODE_ENV, value: "production" }
+            - { name: CORS_ORIGIN, value: "https://cognibazaar.example,https://admin.cognibazaar.example" }
+            - { name: PAYMENTS_PROVIDER, value: "razorpay" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          readinessProbe:
+            httpGet: { path: /api/health, port: 4000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/health, port: 4000 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits: { cpu: "500m", memory: "512Mi" }
+          volumeMounts: [{ name: uploads, mountPath: /repo/apps/api/uploads }]
+      volumes:
+        # Reference only — use S3/GCS + CDN in prod (PLAN.md P1-INF-8); a single
+        # emptyDir is NOT shared across replicas.
+        - { name: uploads, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: api, namespace: cognibazaar }
+spec:
+  selector: { app: api }
+  ports: [{ port: 4000, targetPort: 4000 }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: api, namespace: cognibazaar }
+spec:
+  minAvailable: 2
+  selector: { matchLabels: { app: api } }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: api, namespace: cognibazaar }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: api }
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: web, namespace: cognibazaar }
+spec:
+  replicas: 3
+  selector: { matchLabels: { app: web } }
+  template:
+    metadata: { labels: { app: web } }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: web
+          image: cognibazaar/web:latest
+          ports: [{ containerPort: 3000 }]
+          env:
+            - { name: NODE_ENV, value: "production" }
+            - { name: NEXT_PUBLIC_API_URL, value: "https://api.cognibazaar.example" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          readinessProbe:
+            httpGet: { path: /, port: 3000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /, port: 3000 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits: { cpu: "500m", memory: "512Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: web, namespace: cognibazaar }
+spec:
+  selector: { app: web }
+  ports: [{ port: 3000, targetPort: 3000 }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: web, namespace: cognibazaar }
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: web } }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: web, namespace: cognibazaar }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: web }
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: admin, namespace: cognibazaar }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: admin } }
+  template:
+    metadata: { labels: { app: admin } }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: admin
+          image: cognibazaar/admin:latest
+          ports: [{ containerPort: 8080 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities: { drop: [ALL] }
+          readinessProbe:
+            httpGet: { path: /, port: 8080 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /, port: 8080 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "50m", memory: "64Mi" }
+            limits: { cpu: "250m", memory: "128Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: admin, namespace: cognibazaar }
+spec:
+  selector: { app: admin }
+  ports: [{ port: 80, targetPort: 8080 }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: admin, namespace: cognibazaar }
+spec:
+  minAvailable: 1
+  selector: { matchLabels: { app: admin } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cognibazaar
+  namespace: cognibazaar
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [cognibazaar.example, admin.cognibazaar.example, api.cognibazaar.example]
+      secretName: cognibazaar-tls
+  rules:
+    - host: cognibazaar.example
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: web, port: { number: 3000 } } } }
+    - host: admin.cognibazaar.example
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: admin, port: { number: 80 } } } }
+    - host: api.cognibazaar.example
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: api, port: { number: 4000 } } } }

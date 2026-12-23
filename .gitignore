@@ -1,213 +1,147 @@
 # =============================================================================
-#  CogniBazaar — STARTUP-GRADE .gitignore (DENY-BY-DEFAULT)
+#  CogniBazaar — .gitignore
 # =============================================================================
-#  STRATEGY: Block EVERYTHING first, then whitelist ONLY public-safe files.
-#  This protects ALL proprietary source code, business logic, infrastructure,
-#  secrets, AI/ML models, datasets, and internal documentation from leaking
-#  to GitHub — critical for a startup protecting its intellectual property.
-#
-#  ⚠️  WARNING: NEVER remove the wildcard rule below. To publish a NEW file,
-#  add an explicit `!` un-ignore rule in the whitelist section.
+#  Tracks the complete monorepo source code while strictly excluding secrets,
+#  local databases, backups, runtime uploads, build artifacts, caches, raw
+#  design mockups, and signing credentials.
 # =============================================================================
 
+# ── Secrets & Local Environment Files (NEVER commit) ─────────────────────────
+.env
+.env.local
+.env.*.local
+.env.development
+.env.development.local
+.env.staging
+.env.staging.local
+.env.production
+.env.production.local
+**/.env
+**/.env.local
+**/.env.*.local
+**/.env.staging
+**/.env.production
+!**/.env.example
 
-# ─────────────────────────────────────────────────────────────────────────────
-#  SECTION 1 — NUCLEAR DENY: Block every single file & folder at all depths
-# ─────────────────────────────────────────────────────────────────────────────
-*
+# ── Backups & Local Sensitive Snapshots ──────────────────────────────────────
+.backup/
+backups/
+*.bak
+*.backup
+*.dump
 
+# ── Local Databases & Runtime Data ───────────────────────────────────────────
+**/*.db
+**/*.db-journal
+**/*.db-shm
+**/*.db-wal
+**/*.sqlite
+**/*.sqlite3
+# Preserve Prisma SQL migrations; ignore ad-hoc SQL dumps elsewhere.
+*.sql
+!apps/api/prisma/migrations/**/*.sql
 
-# ─────────────────────────────────────────────────────────────────────────────
-#  SECTION 2 — PUBLIC WHITELIST: Only these files are safe for GitHub
-# ─────────────────────────────────────────────────────────────────────────────
-#  Git ignores directories wholesale, so each allowed path needs explicit `!`
-#  un-ignore. Parent directories must be un-ignored for nested paths to work.
+# ── Runtime Uploads & Generated Sample PDFs ──────────────────────────────────
+apps/api/uploads/*
+!apps/api/uploads/.gitkeep
+apps/api/.samples/
 
-# Repository meta (safe to publish)
-!/.gitignore
-!/README.md
-!/LICENSE
-!/SECURITY.md
-!/SHOWCASE.md
+# ── Raw Screenshots & Third-Party Design Mockups ─────────────────────────────
+# Finished showcase images are committed under assets/showcase/.
+SS/
+**/*.psd
+**/*.psdt
 
-# Showcase Assets
-!/assets/
-!/assets/**
+# ── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+**/node_modules/
+.pnp
+.pnp.js
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
+.yarn/install-state.gz
 
+# ── Build Outputs & Framework Caches ─────────────────────────────────────────
+.next/
+**/.next/
+dist/
+**/dist/
+build/
+**/build/
+out/
+**/out/
+.turbo/
+**/.turbo/
+.vite/
+**/.vite/
+.cache/
+**/.cache/
+target/
+**/target/
+.expo/
+**/.expo/
+.expo-shared/
+**/.expo-shared/
+*.tsbuildinfo
+**/*.tsbuildinfo
+next-env.d.ts.bak
 
-# ─────────────────────────────────────────────────────────────────────────────
-#  SECTION 3 — EXPLICIT DENY MANIFEST
-# ─────────────────────────────────────────────────────────────────────────────
-#  Everything below is ALREADY blocked by the wildcard (*) in Section 1.
-#  Listed here as a human-readable audit trail of what stays PROPRIETARY,
-#  so any team member or auditor can see exactly what is protected.
-#
-#  ┌──────────────────────────────────────────────────────────────────────┐
-#  │  PROPRIETARY SOURCE CODE (Core IP — the startup's crown jewels)     │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  apps/web/              Next.js storefront (pages, components,      │
-#  │                         lib, API routes, styles, configs)           │
-#  │  apps/admin/            Vite + React admin control plane (src/,     │
-#  │                         components, pages, lib, nginx.conf)        │
-#  │  apps/api/              NestJS backend API (38+ modules incl.      │
-#  │                         auth, payments, AI, security, threat       │
-#  │                         detection, gamification, embeddings,       │
-#  │                         executive dashboard, realtime WS,          │
-#  │                         AIOps, fraud detection, orders, etc.)      │
-#  │  packages/ui/           Shared React component library             │
-#  │  packages/types/        TypeScript type definitions                 │
-#  │  packages/config/       Shared configs (Tailwind preset, tsconfig) │
-#  │  packages/brand/        Logo system, brand tokens, favicons        │
-#  │  packages/db/           Database package (schema references)       │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  MULTI-PLATFORM CLIENTS (Desktop & Mobile IP)                      │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  desktop/windows/       Tauri Windows app (Rust + frontend)        │
-#  │  desktop/mac/           Tauri macOS app (Rust + frontend)          │
-#  │  mobile/android/        Expo/React Native Android app              │
-#  │  mobile/ios/            Expo/React Native iOS app                  │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  AI & MACHINE LEARNING (Competitive moat — EXTREMELY sensitive)    │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  ai-training/scripts/   Data pipeline scripts (build, download,    │
-#  │                         merge, validate datasets)                  │
-#  │  ai-training/train/     QLoRA fine-tuning code + merge scripts     │
-#  │  ai-training/serve/     Model serving / inference layer            │
-#  │  ai-training/config/    Training hyperparams (train_config.yaml)   │
-#  │  ai-training/data/      Proprietary + curated training datasets    │
-#  │                         (cognibazaar/ JSONL: FAQ, persona, tasks)  │
-#  │  ai-training/system_prompt.md  System prompt (trade secret)        │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  DATABASE & SCHEMAS (Data architecture IP)                         │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  apps/api/prisma/       Prisma schemas (SQLite + Postgres),        │
-#  │                         migrations, seed data with demo creds      │
-#  │  apps/api/prisma/dev.db SQLite dev database (7.3 MB of real data)  │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  INFRASTRUCTURE & DEPLOYMENT (Attack surface if leaked)            │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  deploy/k8s/            Kubernetes manifests (secrets templates,   │
-#  │                         network policies, ingress, HPA, PDB)      │
-#  │  docker-compose.yml     Full local/staging stack config            │
-#  │  apps/*/Dockerfile      Container build instructions               │
-#  │  apps/admin/nginx.conf  Admin reverse-proxy config                 │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  CI/CD & AUTOMATION (Pipeline secrets & workflow logic)            │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  .github/workflows/     CI, security scanning, desktop & mobile    │
-#  │                         release pipelines                          │
-#  │  .github/dependabot.yml Dependency update config                   │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  INTERNAL DOCUMENTATION (Business strategy & architecture)         │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  docs/ARCHITECTURE.md   System architecture (attack surface info)  │
-#  │  docs/DATABASE.md       ER diagrams, schema docs                   │
-#  │  docs/API.md            Full API reference (endpoint map)          │
-#  │  docs/DEPLOYMENT.md     Deployment runbooks                        │
-#  │  docs/SECURITY.md       Internal security audit & threat model     │
-#  │  docs/DEMO.md           Demo credentials & test accounts           │
-#  │  docs/SCALING.md        Scaling strategy & capacity planning       │
-#  │  docs/TESTING.md        Test strategy & coverage targets           │
-#  │  docs/DESIGN_SYSTEM.md  Design system documentation                │
-#  │  docs/FOLDER_STRUCTURE.md  Full project structure map              │
-#  │  PRODUCTION-RELEASE-PLAN.md  Release roadmap with file:line refs   │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  TESTING & QA (Reveals internal behavior & edge cases)             │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  e2e/                   Playwright E2E test suites & config        │
-#  │  apps/*/test/           Unit/integration tests per app             │
-#  │  **/*.spec.ts           Spec files throughout the codebase         │
-#  │  **/*.test.ts(x)        Test files throughout the codebase         │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  SECRETS & ENVIRONMENT FILES (CRITICAL — never publish)            │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  **/.env                Real secrets (JWT keys, DB URLs, API keys, │
-#  │                         admin passwords, payment gateway keys,     │
-#  │                         OAuth secrets, Twilio/FCM/Resend tokens)   │
-#  │  **/.env.local          Local environment overrides                │
-#  │  **/.env.*.local        Environment-specific local overrides       │
-#  │  **/.env.production     Production environment config              │
-#  │  **/.env.staging        Staging environment config                 │
-#  │  **/.env.example        Even examples can leak config structure    │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  BUILD ARTIFACTS & CACHES (No source value, bloat risk)            │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  **/node_modules/       NPM dependencies                           │
-#  │  **/.next/              Next.js build cache                        │
-#  │  **/dist/               Compiled output                            │
-#  │  **/.turbo/             Turborepo cache                            │
-#  │  **/target/             Rust/Cargo build output (Tauri)            │
-#  │  **/.expo/              Expo cache (React Native)                  │
-#  │  **/coverage/           Test coverage reports                      │
-#  │  **/playwright-report/  Playwright HTML reports                    │
-#  │  **/test-results/       Test result artifacts                      │
-#  │  **/*.tsbuildinfo        TypeScript incremental build info         │
-#  │  package-lock.json      Lockfile (reveals dependency tree)         │
-#  │  .lighthouseci/         Lighthouse CI reports & JSON data          │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  TOOL & EDITOR CONFIG (Reveals dev setup & AI tool usage)          │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  .claude/               Claude AI agent config & skills            │
-#  │  .editorconfig          Editor preferences                         │
-#  │  .nvmrc                 Node version pinning                       │
-#  │  biome.json             Linter/formatter config                    │
-#  │  lighthouserc.json      Lighthouse CI config                       │
-#  │  **/tsconfig*.json      TypeScript configs                         │
-#  │  **/package.json        Package manifests (reveal dependencies)    │
-#  │  **/vite.config.*       Vite bundler config                        │
-#  │  **/vitest.config.*     Vitest test runner config                  │
-#  │  **/next.config.*       Next.js config                             │
-#  │  **/postcss.config.*    PostCSS config                             │
-#  │  **/tailwind.config.*   Tailwind CSS config                        │
-#  │  **/nest-cli.json       NestJS CLI config                          │
-#  │  **/Cargo.toml          Rust dependency manifests                  │
-#  │  **/tauri.conf.json     Tauri app config                           │
-#  │  **/app.json            Expo app config                            │
-#  │  **/eas.json            Expo EAS Build config                      │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  SENSITIVE BINARY & DATA FILES                                     │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  **/*.db                SQLite databases                           │
-#  │  **/*.sqlite            SQLite databases                           │
-#  │  **/*.sql               Raw SQL dumps                              │
-#  │  **/*.jsonl             Training data (JSONL format)               │
-#  │  **/*.csv               Data exports                               │
-#  │  **/*.pem / *.key       SSL/TLS certificates & private keys        │
-#  │  **/*.p12 / *.pfx       Certificate bundles                        │
-#  │  **/*.keystore          Java/Android keystores                     │
-#  │  **/*.jks               Java keystores                             │
-#  │  **/*.mobileprovision   iOS provisioning profiles                  │
-#  │  **/*.cer               Certificates                               │
-#  │  apps/api/uploads/      User-uploaded files                        │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  OS & MISC ARTIFACTS                                               │
-#  ├──────────────────────────────────────────────────────────────────────┤
-#  │  **/.DS_Store           macOS folder metadata                      │
-#  │  **/Thumbs.db           Windows thumbnail cache                    │
-#  │  **/desktop.ini         Windows folder config                      │
-#  │  **/*.log               Log files                                  │
-#  │  **/*.tmp / *.temp      Temporary files                            │
-#  │  **/*.swp / *.swo       Vim swap files                             │
-#  │  **/.idea/              JetBrains IDE config                       │
-#  │  **/.vscode/            VS Code workspace config                   │
-#  │  **/.vs/                Visual Studio config                       │
-#  └──────────────────────────────────────────────────────────────────────┘
-#
-# ─────────────────────────────────────────────────────────────────────────────
-#  STARTUP PROTECTION NOTES
-# ─────────────────────────────────────────────────────────────────────────────
-#  This .gitignore is designed for a startup that needs to:
-#    1. Show a public GitHub repo (README, LICENSE) for credibility
-#    2. Protect ALL proprietary source code from competitors
-#    3. Guard AI/ML training data & model architecture as trade secrets
-#    4. Prevent credential/secret leaks (JWT keys, payment keys, OAuth)
-#    5. Hide infrastructure topology from potential attackers
-#    6. Keep internal docs & roadmaps confidential
-#    7. Protect database schemas that reveal business data structure
-#    8. Guard CI/CD pipelines that reveal deployment targets
-#    9. Hide test suites that reveal internal logic & edge cases
-#   10. Block signing keys & certificates for app store releases
-#
-#  BEFORE PUBLISHING: Run `git status` after staging to verify ONLY
-#  whitelisted files appear. Use `git ls-files` to audit tracked files.
-# =============================================================================
+# ── Testing, Coverage & Lighthouse Reports ───────────────────────────────────
+coverage/
+**/coverage/
+.nyc_output/
+playwright-report/
+**/playwright-report/
+test-results/
+**/test-results/
+.lighthouseci/
+**/.lighthouseci/
+
+# ── Certificates, Private Keys & App Signing Credentials ─────────────────────
+**/*.pem
+**/*.key
+**/*.p8
+**/*.p12
+**/*.pfx
+**/*.keystore
+**/*.jks
+**/*.mobileprovision
+**/*.cer
+**/*.crt
+**/*.der
+**/google-services.json
+**/GoogleService-Info.plist
+
+# ── Logs & Temporary Files ───────────────────────────────────────────────────
+logs/
+**/logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# ── OS & Editor Artifacts ────────────────────────────────────────────────────
+.DS_Store
+**/.DS_Store
+Thumbs.db
+**/Thumbs.db
+desktop.ini
+**/desktop.ini
+.idea/
+**/.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+.vs/
+**/.vs/
+
+# ── Local AI / Tool State ────────────────────────────────────────────────────
+.claude/
+.cursor/

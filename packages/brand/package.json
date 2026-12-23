@@ -1,0 +1,19 @@
+{
+  "name": "@cognibazaar/brand",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./tokens": "./tokens.ts",
+    "./logo-mark.svg": "./logo-mark.svg",
+    "./logo-full.svg": "./logo-full.svg",
+    "./favicon.svg": "./favicon.svg"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}

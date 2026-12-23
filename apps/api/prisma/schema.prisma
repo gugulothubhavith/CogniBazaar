@@ -1,0 +1,1426 @@
+// CogniBazaar — Prisma schema (PostgreSQL).
+//
+// One schema for every environment. There used to be a second
+// `schema.postgres.prisma` kept in hand-maintained parity with a SQLite copy
+// for local development; the two drifted (the Postgres header still claimed 49
+// models when there were 50) and nothing Postgres-specific could be exercised
+// locally. Development now runs the same Postgres as production, via the
+// `postgres` service in docker-compose.yml.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String       @id @default(cuid())
+  email            String       @unique
+  passwordHash     String
+  name             String
+  role             String       @default("customer") // customer | seller | admin
+  phone            String?
+  twoFactorEnabled Boolean      @default(false)
+  twoFactorSecret  String? // base32 TOTP secret (set during 2FA enrolment)
+  oauthProvider    String? // e.g. "google" when the account was linked via OAuth
+  failedLoginCount Int          @default(0) // consecutive failures (account lockout)
+  lockedUntil      DateTime? // set when too many failed logins; blocks sign-in until elapsed
+  status           String       @default("active") // active | suspended (admin moderation)
+  emailVerifiedAt  DateTime? // set once the email OTP is confirmed (OAuth accounts verify instantly)
+  // Right-to-erasure grace window. Set when the owner requests deletion; the
+  // account is frozen immediately but the data is only purged after this date,
+  // so an accidental or coerced deletion can still be undone.
+  deletionRequestedAt DateTime?
+  deletionScheduledAt DateTime?
+  createdAt        DateTime     @default(now())
+  seller           Seller?
+  orders           Order[]
+  addresses        Address[]
+  reviews          Review[]
+  loginEvents      LoginEvent[]
+  devices          Device[]
+  refreshTokens    RefreshToken[]
+  emailOtps        EmailOtp[]
+  staffProfile     StaffProfile?
+  preferences      UserPreference?
+  deliveries       NotificationDelivery[]
+  consents         ConsentRecord[]
+  bugReports       BugReport[]
+  returns          ReturnRequest[]
+}
+
+// A visitor's cookie choice, kept as an append-only record.
+//
+// Consent must be demonstrable: under GDPR the controller has to be able to
+// show *what* was agreed, *when*, and against which version of the policy. A
+// single mutable row would lose that the moment somebody changed their mind,
+// so each decision is a new row and the latest one wins.
+model ConsentRecord {
+  id     String  @id @default(cuid())
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  // Signed-out visitors get a random client-generated id so their choice
+  // survives a reload without attaching a name to it.
+  anonId String?
+
+  // Policy version in force when the choice was made. A newer version makes
+  // this record stale and the banner returns.
+  version Int
+
+  essential  Boolean @default(true)
+  functional Boolean @default(false)
+  analytics  Boolean @default(false)
+  marketing  Boolean @default(false)
+
+  // accept_all | reject_all | custom — how the decision was expressed, which
+  // matters when demonstrating that refusing was as easy as accepting.
+  method String @default("custom")
+  // opt_in | opt_out, and the country it was derived from.
+  regime  String @default("opt_in")
+  country String?
+
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([anonId, createdAt])
+}
+
+// Per-user notification and locale preferences.
+//
+// These lived in the browser's localStorage, which meant the server never saw
+// them: a shopper who switched off deal emails kept receiving deal emails, and
+// the preference vanished when they changed device. Stored here, they are
+// enforced at send time.
+model UserPreference {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Channels the user accepts at all. Security mail ignores these — a one-time
+  // code suppressed by an opt-out would lock somebody out of their account.
+  emailEnabled    Boolean @default(true)
+  smsEnabled      Boolean @default(false)
+  pushEnabled     Boolean @default(true)
+  whatsappEnabled Boolean @default(false)
+  inAppEnabled    Boolean @default(true)
+
+  // Topics. Order and account mail is transactional and always sent; the rest
+  // is genuinely optional.
+  ordersTopic     Boolean @default(true)
+  priceAlerts     Boolean @default(true)
+  backInStock     Boolean @default(false)
+  dealsTopic      Boolean @default(true)
+  recommendations Boolean @default(false)
+
+  // Quiet hours, as local minutes-from-midnight. Non-urgent messages are held
+  // outside these; security alerts are not.
+  quietHoursEnabled Boolean @default(false)
+  quietStartMinute  Int     @default(1320) // 22:00
+  quietEndMinute    Int     @default(420)  // 07:00
+  timezone          String  @default("Asia/Kolkata")
+
+  locale   String @default("en-IN")
+  currency String @default("INR")
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+// What was actually sent to whom, and what the provider said.
+//
+// Without this a support agent answering "I never got the email" has nothing
+// to check. Retained per the platform's data-retention policy, not forever.
+model NotificationDelivery {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  channel   String // email | sms | whatsapp | push | in_app
+  templateKey String?
+  subject   String
+  // sent | suppressed | failed. "suppressed" is a deliberate non-send, which
+  // is a different answer from a failure and must not look like one.
+  status    String   @default("sent")
+  reason    String? // why it was suppressed, or the provider error
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+// ── Staff RBAC ────────────────────────────────────────────────────────────────
+// `User.role` is a coarse bucket: customer | seller | admin. It cannot express
+// "this person may read orders but not issue refunds", so every internal user
+// needed full admin to do any admin job. These three models add job-function
+// roles composed of `resource:action` permissions, checked by PermissionsGuard.
+
+model StaffRole {
+  id          String   @id @default(cuid())
+  key         String   @unique // support_agent, finance, catalogue_manager…
+  name        String
+  description String?
+  // Seeded roles the platform depends on. Their permission sets stay editable,
+  // but deleting one would strand the staff assigned to it, so it is blocked.
+  isSystem    Boolean  @default(false)
+  permissions StaffRolePermission[]
+  staff       StaffProfile[]
+  createdAt   DateTime @default(now())
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  key         String   @unique // "orders:read", "payouts:write"
+  resource    String // orders, sellers, payouts…
+  action      String // read | write | approve | export | delete
+  description String?
+  roles       StaffRolePermission[]
+
+  @@index([resource])
+}
+
+model StaffRolePermission {
+  roleId       String
+  permissionId String
+  role         StaffRole  @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model StaffProfile {
+  id         String    @id @default(cuid())
+  userId     String    @unique
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId     String
+  role       StaffRole @relation(fields: [roleId], references: [id])
+  employeeId String    @unique // human-readable handle, e.g. CB-0007
+  department String?
+  // Provisioned accounts start on a generated temporary password. Every
+  // authenticated route stays closed to them until they have rotated it.
+  mustChangePassword Boolean   @default(true)
+  // Staff hold destructive powers, so 2FA is required rather than optional.
+  // This records the deadline; access is refused once it passes unenrolled.
+  twoFactorRequiredBy DateTime?
+  suspendedAt DateTime?
+  lastActiveAt DateTime?
+  createdById String? // admin who provisioned the account (audit trail)
+  createdAt   DateTime  @default(now())
+
+  @@index([roleId])
+}
+
+// One-time email verification codes (hashed; registration + login gating).
+model EmailOtp {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String // hash of the 6-digit code — the plaintext is only emailed
+  purpose    String    @default("verify_email")
+  expiresAt  DateTime
+  attempts   Int       @default(0) // failed verify attempts against this code
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, purpose])
+}
+
+// Issued refresh tokens (one row per token, identified by jti) so they can be
+// rotated on use and revoked individually — a stolen refresh token is killable.
+model RefreshToken {
+  id        String    @id @default(cuid())
+  jti       String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Which device this session belongs to. Without it "sign out this device" could
+  // only delete the Device row for display — the session itself stayed valid, so
+  // a stolen laptop kept its login after the owner had "removed" it.
+  // SetNull rather than Cascade: revoked sessions are the audit trail of a
+  // sign-out and must survive the device row being deleted.
+  deviceId  String?
+  device    Device?   @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  revokedAt DateTime?
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([deviceId])
+}
+
+// Login history + AI fraud/risk signal (security).
+model LoginEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ip        String?
+  userAgent String?
+  method    String   @default("password") // password | 2fa | oauth
+  success   Boolean  @default(true)
+  riskScore Int      @default(0) // 0..100 heuristic fraud score
+  reasons   String   @default("[]") // JSON-encoded string[] of risk reasons
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// Tracked sign-in devices (account "Manage Devices" + device tracking).
+model Device {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String
+  userAgent String?
+  ip        String?
+  trusted   Boolean        @default(false)
+  lastSeen  DateTime       @default(now())
+  createdAt DateTime       @default(now())
+  sessions  RefreshToken[]
+
+  @@index([userId])
+}
+
+model Seller {
+  id             String               @id @default(cuid())
+  userId         String               @unique
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  slug           String               @unique
+  categorySlug   String
+  rating         Float                @default(4.5)
+  gstin          String?
+  createdAt      DateTime             @default(now())
+  // ── Onboarding / approval (sellers register → admin approves → can list) ──
+  status         String               @default("pending") // pending | approved | rejected | suspended
+  tier           String               @default("bronze") // bronze | silver | gold | platinum
+  commissionPct  Float                @default(10)
+  rejectReason   String?
+  suspendReason  String? // why the seller was suspended (shown to the seller)
+  suspendedUntil DateTime? // suspension end; null while suspended = permanent ("full time")
+  chatEnabled    Boolean              @default(false) // when true, the seller may reply to admin messages
+  // ── Full registration profile ──
+  email          String?
+  phone          String?
+  description    String?
+  logo           String?
+  banner         String?
+  region         String?
+  addressLine    String?
+  city           String?
+  state          String?
+  pincode        String?
+  pan            String?
+  website        String?
+  bankName       String?
+  bankAccount    String?
+  ifsc           String?
+  products       Product[]
+  orders         Order[]
+  messages       SellerMessage[]
+  subscriptions  SellerSubscription[]
+
+  @@index([status])
+}
+
+// Direct admin↔seller thread. Admin can always send; the seller may only
+// reply when chat is enabled (per-seller chatEnabled OR the global flag).
+model SellerMessage {
+  id           String   @id @default(cuid())
+  sellerId     String
+  seller       Seller   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  sender       String   @default("admin") // admin | seller
+  kind         String   @default("message") // message | notice
+  body         String
+  readByAdmin  Boolean  @default(false)
+  readBySeller Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([sellerId])
+}
+
+model Category {
+  id                String    @id @default(cuid())
+  slug              String    @unique
+  name              String
+  emoji             String
+  imageUrl          String? // real category image (replaces emoji on the storefront when set)
+  // Per-category sale commission (admin-controlled). When commissionEnabled is
+  // true, orders use commissionPct for this category; otherwise the seller's
+  // own commissionPct (or the global default setting) applies.
+  commissionPct     Float     @default(10)
+  commissionEnabled Boolean   @default(false)
+  products          Product[]
+}
+
+model Product {
+  // Harmonised System of Nomenclature code (services use SAC). Printed per line
+  // on a GST tax invoice, which is a statutory requirement above the turnover
+  // threshold. Optional: sellers backfill it, and a blank prints as "—".
+  hsnCode          String?
+  id           String       @id @default(cuid())
+  slug         String       @unique
+  title        String
+  brand        String
+  description  String?
+  categorySlug String
+  category     Category     @relation(fields: [categorySlug], references: [slug])
+  subcategory  String
+  emoji        String
+  price        Int
+  mrp          Int
+  rating       Float        @default(4.2)
+  ratingCount  Int          @default(0)
+  stock        Int          @default(0)
+  inStock      Boolean      @default(true)
+  highlights   String       @default("[]") // JSON-encoded string[]
+  variants     String       @default("[]") // JSON-encoded Variant[]
+  // Product gallery, JSON-encoded string[]. Previously the storefront invented
+  // imagery client-side from the category + a hash of the id, which meant no
+  // other consumer (order history, PDFs, admin, the seller portal) could show
+  // the same picture — they fell back to the emoji. Imagery is data, so it
+  // lives here and every surface reads the one value.
+  images       String       @default("[]")
+  embedding    String       @default("[]") // JSON-encoded number[] — semantic-search vector
+  sellerId     String
+  seller       Seller       @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  // Shipping dimensions (nullable) — feed AWB/shipping-label weight & size.
+  weightGrams  Int?
+  lengthCm     Float?
+  widthCm      Float?
+  heightCm     Float?
+  registeredAt DateTime     @default(now())
+  createdAt    DateTime     @default(now())
+  priceHistory PricePoint[]
+  reviews      Review[]
+  orderItems   OrderItem[]
+  // Complaints raised about this specific product (scope=product).
+  complaints   Complaint[]
+  returns      ReturnRequest[]
+
+  @@index([categorySlug])
+  @@index([categorySlug, price])
+  @@index([sellerId])
+  @@index([sellerId, inStock])
+  @@index([ratingCount])
+}
+
+model PricePoint {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  date      DateTime
+  price     Int
+
+  @@index([productId])
+}
+
+model Address {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String
+  name      String
+  phone     String
+  line      String
+  city      String
+  // State of the delivery address. Required to decide the GST split on a tax
+  // invoice: same state as the seller's place of supply → CGST+SGST, different
+  // state → IGST. Optional because addresses created before this field existed
+  // have no value; those fall back to an intra-state split.
+  state     String?
+  pincode   String
+  isDefault Boolean @default(false)
+
+  @@index([userId])
+}
+
+model Order {
+  id                  String      @id @default(cuid())
+  userId              String
+  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status              String      @default("placed") // placed | packed | shipped | out_for_delivery | delivered | cancelled
+  // When it actually arrived. The whole returns policy is measured from this, so
+  // it has to be recorded rather than inferred: `updatedAt` moves for any edit,
+  // and using it would silently extend or cut short someone's return window
+  // every time an unrelated field changed.
+  //
+  // Set on the *customer's* confirmation, not the seller's claim — see below.
+  deliveredAt         DateTime?
+  // The seller (or admin) saying it has been delivered. A claim, not a fact:
+  // whoever ships the parcel has an obvious incentive to mark it delivered early,
+  // and if that alone started the return clock they could burn a customer's
+  // window before the box arrived.
+  deliveryClaimedAt   DateTime?
+  deliveryClaimedById String?
+  // The customer agreeing. This is what opens returns.
+  deliveryConfirmedAt DateTime?
+  // Seller must accept the order before it is fulfilled (pending → accepted | rejected).
+  approvalStatus      String      @default("pending") // pending | accepted | rejected
+  rejectReason        String?
+  sellerId            String? // primary seller responsible for the order (first item's seller)
+  seller              Seller?     @relation(fields: [sellerId], references: [id])
+  // ── Money breakdown (₹).
+  //    total = subtotal + platformFeeAmt + deliveryFeeAmt − couponDiscountAmt.
+  //    sellerCommissionAmt is the platform's cut of the sale (informational ledger). ──
+  subtotal            Int         @default(0)
+  platformFeeAmt      Int         @default(0)
+  // Courier charge passed through to the buyer, waived above the free-delivery
+  // threshold or by a free-shipping coupon.
+  deliveryFeeAmt      Int         @default(0)
+  sellerCommissionAmt Int         @default(0)
+  couponCode          String?
+  couponDiscountAmt   Int         @default(0)
+  total               Int
+  // razorpay (live gateway) | sandbox (simulated, dev only) | legacy_cod
+  // (historic cash-on-delivery orders, kept for the audit trail — COD is no
+  // longer offered because the platform has no owned last-mile network).
+  paymentMethod       String      @default("razorpay")
+  // The address chosen at checkout. Kept as a reference for "deliver again to
+  // this address", but never trusted for documents: addresses are editable and
+  // deletable, so a past invoice would silently re-render with a new
+  // destination. `shipToJson` is the immutable snapshot documents read.
+  addressId           String?
+  shipToJson          String? // {name, phone, line, city, state, pincode} at order time
+  trackingId          String?
+  courier             String?
+  createdAt           DateTime    @default(now())
+  items               OrderItem[]
+  returns             ReturnRequest[]
+
+  @@index([userId])
+  @@index([sellerId])
+  @@index([approvalStatus])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  title     String
+  emoji     String  @default("📦")
+  // Lead product photo, frozen at purchase. Title and price are already
+  // snapshotted here for the same reason: a seller who later re-shoots or
+  // relists the product must not retroactively change what the buyer sees in
+  // their order history, or what a reprinted invoice shows. Null only for rows
+  // predating this column and for products with no resolvable image, both of
+  // which fall back to the emoji.
+  image     String?
+  price     Int
+  qty       Int
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating     Int
+  title      String
+  body       String
+  status     String   @default("approved") // pending | approved | rejected (moderation)
+  flagged    Boolean  @default(false) // user-reported; surfaces in the moderation queue
+  flagReason String?
+  reports    Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([productId])
+  @@index([status])
+  @@index([flagged])
+}
+
+// ── Admin-controlled storefront content ──
+
+model Ad {
+  id        String  @id @default(cuid())
+  title     String
+  subtitle  String?
+  emoji     String?
+  image     String?
+  href      String  @default("#")
+  gradient  String  @default("from-violet-500/30 to-fuchsia-500/30")
+  placement String  @default("home") // home | category
+  column    Int     @default(1) // slot 1..8 in the 8-column ad grid
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
+}
+
+// Hero/strip banners (richer than the 8-column Ad grid: scheduling + placement).
+model Banner {
+  id        String    @id @default(cuid())
+  title     String
+  subtitle  String?
+  image     String?
+  href      String    @default("#")
+  cta       String? // call-to-action label
+  placement String    @default("hero") // hero | strip | category
+  gradient  String    @default("from-violet-600 to-fuchsia-600")
+  active    Boolean   @default(true)
+  sortOrder Int       @default(0)
+  startsAt  DateTime? // optional schedule window
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([placement])
+}
+
+model FeatureFlag {
+  id          String  @id @default(cuid())
+  key         String  @unique
+  enabled     Boolean @default(false)
+  description String?
+}
+
+// Discount coupons / promo codes (admin-managed, redeemed at the storefront cart).
+model Coupon {
+  id           String    @id @default(cuid())
+  code         String    @unique // case-insensitive match enforced in the service
+  description  String?
+  type         String    @default("percent") // percent | fixed | free_shipping | bxgy
+  value        Int       @default(0) // percent (0-100) or fixed ₹ amount
+  minSubtotal  Int       @default(0) // minimum cart subtotal (₹) to qualify
+  maxDiscount  Int? // optional cap for percent discounts (₹)
+  buyQty       Int? // BXGY: buy N…
+  getQty       Int? // …get M (informational in the demo)
+  usageLimit   Int? // total redemptions allowed (null = unlimited)
+  usedCount    Int       @default(0)
+  active       Boolean   @default(true)
+  // Scope: where the coupon can be redeemed.
+  applicableTo String    @default("orders") // orders | subscriptions | both
+  planKey      String? // when scoped to subscriptions, optionally limit to one plan (business_seller | ai_cogni)
+  startsAt     DateTime? // optional schedule window
+  endsAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([active])
+}
+
+// In-app notification (also the record of a sent email/push in the demo).
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String? // null = broadcast to everyone
+  channel   String   @default("in_app") // in_app | email | push | sms | whatsapp
+  type      String   @default("system") // order | promo | system | security
+  title     String
+  body      String
+  href      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([read])
+}
+
+// Reusable message template managed in admin (transactional + promotional).
+model NotificationTemplate {
+  id        String   @id @default(cuid())
+  key       String   @unique // e.g. order_shipped, welcome
+  name      String
+  channel   String   @default("email") // email | push | in_app | sms | whatsapp
+  category  String   @default("transactional") // transactional | promotional
+  subject   String
+  body      String // supports {{placeholders}}
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+// Tax invoice generated from an order (GST breakdown, printable on the storefront).
+model Invoice {
+  id       String   @id @default(cuid())
+  number   String   @unique // e.g. INV-2026-000123
+  orderId  String   @unique
+  userId   String
+  subtotal Int // taxable value (₹, ex-GST)
+  taxRate  Float    @default(18) // % GST
+  // Exactly one of (cgst+sgst) or igst is non-zero: CGST+SGST for an
+  // intra-state supply, IGST for inter-state. Storing all three keeps the
+  // issued split reproducible even if the seller's place of supply changes.
+  cgst     Int      @default(0)
+  sgst     Int      @default(0)
+  igst     Int      @default(0)
+  total    Int // gross total (₹, incl. GST)
+  status   String   @default("paid") // paid | due | refunded
+  issuedAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Price-drop alert — user is notified across channels when a product's price
+// falls to or below their target.
+model PriceAlert {
+  id           String    @id @default(cuid())
+  userId       String
+  productId    String
+  productTitle String
+  targetPrice  Int // ₹ — notify when price <= this
+  lastPrice    Int // price captured when the alert was created
+  channels     String    @default("in_app,email,sms") // comma-separated delivery channels
+  status       String    @default("active") // active | triggered | cancelled
+  createdAt    DateTime  @default(now())
+  triggeredAt  DateTime?
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@index([status])
+}
+
+// Customer complaint / support ticket with priority + SLA workflow.
+model Complaint {
+  id             String   @id @default(cuid())
+  userId         String
+  orderId        String?
+  subject        String
+  message        String
+  category       String   @default("other") // delivery | product | payment | refund | other
+  priority       String   @default("medium") // low | medium | high | urgent
+  status         String   @default("open") // open | in_progress | resolved | closed
+  // Who the complaint is addressed to. Seller complaints route to the seller.
+  target         String   @default("admin") // admin | seller
+  sellerId       String?
+  // What the complaint is *about*, which is separate from who it is addressed
+  // to. A faulty item is scope=product/target=seller; a broken checkout is
+  // scope=platform/target=admin. `category` describes the kind of problem and
+  // stays as it was; this says which entity it attaches to, so a seller can see
+  // every complaint about one of their products and an operator can separate
+  // "our software is broken" from "this merchant let someone down".
+  scope          String   @default("general") // general | order | product | seller | platform
+  // Set when scope=product. SetNull rather than Cascade: a delisted product must
+  // not erase the complaint history that may have caused the delisting.
+  productId      String?
+  product        Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  response       String? // latest admin reply (kept: existing UIs read it)
+  sellerResponse String? // latest seller reply
+  // ── Closed-loop fields ──
+  // The complaint used to be two "latest reply" strings, so a conversation
+  // overwrote itself and nobody could see what had already been said. The
+  // thread below is the record; these remain as a denormalised convenience.
+  messages       ComplaintMessage[]
+  // When a reply is due, derived from priority at creation. Null for closed
+  // complaints that predate SLA tracking.
+  slaDueAt       DateTime?
+  // Set on the first reply from anyone other than the person who raised it —
+  // "time to first response" is the number support is actually judged on.
+  firstResponseAt DateTime?
+  resolvedAt     DateTime?
+  // A customer→seller complaint the seller failed or refused to resolve gets
+  // escalated to the platform, which is the third leg of the triangle.
+  escalatedAt    DateTime?
+  escalatedReason String?
+  // Reopening is tracked rather than silently flipping the status back, so a
+  // complaint that keeps bouncing is visible as a pattern.
+  reopenCount    Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([sellerId])
+  @@index([slaDueAt])
+  @@index([productId])
+  @@index([scope, status])
+}
+
+// One message in a complaint thread. Every party writes here; the complaint's
+// `response`/`sellerResponse` are updated alongside for older screens.
+model ComplaintMessage {
+  id          String    @id @default(cuid())
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  // Who wrote it. Stored rather than derived from the user's current role: a
+  // seller who later becomes staff must not retroactively re-attribute their
+  // past replies.
+  authorRole  String // customer | seller | admin | system
+  authorId    String?
+  authorName  String
+  body        String
+  // System notes (escalations, status changes) are shown differently and are
+  // never attributed to a person.
+  isSystem    Boolean   @default(false)
+  // Internal notes are visible to staff only — never to the customer or seller.
+  isInternal  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  @@index([complaintId, createdAt])
+}
+
+
+// A request to send an item back, either for money or for another one.
+//
+// Separate from Complaint on purpose. A complaint is a conversation that ends in
+// a judgement; a return is a logistics workflow with goods physically moving,
+// a policy window, and a payment at the end. Modelling the second as a category
+// of the first would mean a support thread with no idea where the parcel is.
+model ReturnRequest {
+  id          String  @id @default(cuid())
+  userId      String
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  // The specific line being returned. An order of three things may return one.
+  orderItemId String
+  productId   String
+  product     Product @relation(fields: [productId], references: [id])
+  // Denormalised so a seller's queue does not need a join through the order.
+  sellerId    String?
+
+  type   String @default("return")    // return | replacement
+  reason String @default("changed_mind")
+  status String @default("requested") // see RETURN_STATUSES in returns-policy.ts
+  // What the customer said, and any photo they attached.
+  note        String?
+  evidenceKey String?
+
+  // ── Policy snapshot ──
+  // Frozen at request time. An operator who shortens the return window next
+  // month must not retroactively make an in-flight request out of time, and a
+  // dispute months later needs the rule that actually applied.
+  windowEndsAt DateTime?
+  policyDays   Int?
+
+  // ── Decision ──
+  decidedAt   DateTime?
+  decidedById String?
+  decisionNote String?
+  // Set when the money actually moves, which is not the same moment as the
+  // decision to refund.
+  refundedAt     DateTime?
+  refundAmount   Int?
+  // For replacements: the order raised to send the new item.
+  replacementOrderId String?
+
+  events    ReturnEvent[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([sellerId, status])
+  @@index([orderItemId])
+  @@index([productId])
+  @@index([status])
+}
+
+// Append-only trail for a return. The status column says where it is now; this
+// says how it got there, which is what a customer chasing a refund and an
+// operator auditing a dispute both actually need.
+model ReturnEvent {
+  id       String        @id @default(cuid())
+  returnId String
+  request  ReturnRequest @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  // Stored rather than derived from the actor's current role, for the same
+  // reason ComplaintMessage stores it: a seller who later becomes staff must not
+  // retroactively re-attribute their past decisions.
+  actorRole String // customer | seller | admin | system
+  actorId   String?
+  actorName String
+  status    String
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([returnId, createdAt])
+}
+
+// Tamper-evident trail of privileged mutations (admin/seller writes, moderation).
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String? // user id who performed it (null = system)
+  actorEmail String?
+  actorRole  String?
+  action     String // e.g. "product.update", "user.role.change", "review.reject"
+  entity     String // e.g. "Product", "User", "Review"
+  entityId   String?
+  summary    String? // human-readable one-liner
+  meta       String   @default("{}") // JSON-encoded detail (before/after, etc.)
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entity])
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+model AppRelease {
+  id         String   @id @default(cuid())
+  platform   String // windows | mac | android | ios
+  version    String
+  channel    String   @default("stable") // stable | beta
+  mandatory  Boolean  @default(false)
+  notes      String?
+  rolloutPct Int      @default(100)
+  createdAt  DateTime @default(now())
+
+  @@index([platform])
+}
+
+// ════════════════════════════════════════════════════════════════════════
+//  V2.0 — ADVANCED COMMERCE ECOSYSTEM
+//  (SQLite has no enums/Json: list fields are CSV, objects are JSON strings.)
+// ════════════════════════════════════════════════════════════════════════
+
+// ── 1. Advanced Promotional / Advertisement Campaign Engine ──
+// One model powers all 10 campaign types + the advanced hero-banner system.
+model Campaign {
+  id           String            @id @default(cuid())
+  name         String
+  // hero_banner | flash_sale | festival | category | sponsored_product |
+  // brand | video | seasonal | regional | retailer
+  type         String            @default("hero_banner")
+  // image | video | banner3d | ai_personalized | dynamic | countdown | festival | collection
+  bannerType   String            @default("image")
+  // draft | pending | approved | rejected | scheduled | active | paused | archived
+  status       String            @default("draft")
+  headline     String?
+  subheadline  String?
+  image        String?
+  videoUrl     String?
+  ctaLabel     String?
+  ctaHref      String            @default("#")
+  gradient     String            @default("from-violet-600 to-fuchsia-600")
+  placement    String            @default("hero") // hero | strip | category | sidebar | popup
+  priority     Int               @default(0) // higher shows first
+  // Targeting (CSV of values, empty = everyone)
+  regions      String            @default("") // north,south,…
+  segments     String            @default("") // new,returning,premium,…
+  categories   String            @default("") // category slugs
+  devices      String            @default("") // mobile,tablet,desktop
+  sellerId     String? // sponsored/retailer/brand campaigns
+  brand        String?
+  productIds   String            @default("") // sponsored product ids (CSV)
+  countdownTo  DateTime? // countdown banners / flash sales
+  budget       Float             @default(0)
+  abEnabled    Boolean           @default(false)
+  // Aggregated analytics
+  impressions  Int               @default(0)
+  clicks       Int               @default(0)
+  conversions  Int               @default(0)
+  revenue      Float             @default(0)
+  startsAt     DateTime?
+  endsAt       DateTime?
+  approvedBy   String?
+  rejectReason String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  variants     CampaignVariant[]
+
+  @@index([type])
+  @@index([status])
+  @@index([placement])
+}
+
+// A/B test variant for a campaign (weighted split + its own metrics).
+model CampaignVariant {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  label       String   @default("A")
+  headline    String?
+  image       String?
+  ctaLabel    String?
+  weight      Int      @default(50) // % traffic split
+  impressions Int      @default(0)
+  clicks      Int      @default(0)
+  conversions Int      @default(0)
+  revenue     Float    @default(0)
+
+  @@index([campaignId])
+}
+
+// ── 2. Sale Management System ──
+model Sale {
+  id              String    @id @default(cuid())
+  name            String
+  slug            String    @unique
+  // big_billion | festival | diwali | summer | winter | new_user |
+  // clearance | brand | category | lightning
+  kind            String    @default("festival")
+  logo            String?
+  banner          String?
+  theme           String    @default("from-amber-500 to-rose-600") // color theme
+  description     String?
+  discountPct     Float     @default(0)
+  categories      String    @default("") // CSV slugs
+  productIds      String    @default("") // CSV
+  sellerIds       String    @default("") // CSV
+  regions         String    @default("") // CSV
+  landingHeadline String?
+  landingSub      String?
+  status          String    @default("draft") // draft | scheduled | active | paused | ended
+  active          Boolean   @default(false)
+  startsAt        DateTime?
+  endsAt          DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([status])
+}
+
+// ── 3. Advanced Discount Engine ──
+model Discount {
+  id          String    @id @default(cuid())
+  name        String
+  // global | category | product | seller | brand | time_based |
+  // dynamic | ai | clearance | demand
+  scope       String    @default("global")
+  type        String    @default("percent") // percent | fixed
+  value       Float     @default(0)
+  target      String? // category slug / brand / sellerId / productId, per scope
+  minQty      Int       @default(0)
+  maxDiscount Float? // cap for percent
+  priority    Int       @default(0) // resolution order when several apply
+  stackable   Boolean   @default(false)
+  aiOptimized Boolean   @default(false)
+  active      Boolean   @default(true)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([scope])
+  @@index([active])
+}
+
+// ── 5. Retailer Ecosystem ──
+model Retailer {
+  id            String            @id @default(cuid())
+  name          String
+  slug          String            @unique
+  email         String?
+  phone         String?
+  region        String?
+  gstin         String?
+  status        String            @default("pending") // pending | approved | rejected | suspended
+  tier          String            @default("bronze") // bronze | silver | gold | platinum
+  rating        Float             @default(4.5)
+  commissionPct Float             @default(10)
+  createdAt     DateTime          @default(now())
+  products      RetailerProduct[]
+
+  @@index([status])
+}
+
+model RetailerProduct {
+  id            String   @id @default(cuid())
+  retailerId    String
+  retailer      Retailer @relation(fields: [retailerId], references: [id], onDelete: Cascade)
+  title         String
+  brand         String?
+  category      String?
+  sku           String?
+  price         Int      @default(0)
+  mrp           Int      @default(0)
+  stock         Int      @default(0)
+  status        String   @default("draft") // draft | active | paused
+  description   String?
+  image         String?
+  aiDescription String? // AI-generated copy
+  seoTitle      String? // AI SEO
+  createdAt     DateTime @default(now())
+
+  @@index([retailerId])
+  @@index([status])
+}
+
+// ── 6. Enterprise Scheduler ──
+model ScheduledJob {
+  id         String    @id @default(cuid())
+  name       String
+  // campaign | coupon | discount | sale | notification | email |
+  // banner | maintenance | announcement | product_launch
+  kind       String    @default("notification")
+  refId      String? // entity the job acts on
+  action     String    @default("publish") // publish | expire | enable | disable | send
+  runAt      DateTime
+  recurrence String    @default("none") // none | daily | weekly | monthly
+  status     String    @default("scheduled") // scheduled | running | done | failed | cancelled
+  payload    String    @default("{}") // JSON-encoded detail
+  lastRunAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([status])
+  @@index([runAt])
+}
+
+// ── 7. Database Control Center ──
+model DbBackup {
+  id        String   @id @default(cuid())
+  label     String
+  sizeKb    Int      @default(0)
+  tables    Int      @default(0)
+  rows      Int      @default(0)
+  status    String   @default("complete") // complete | restoring | failed
+  createdAt DateTime @default(now())
+}
+
+// ── 9. AI Commerce Operating System ──
+model AiJob {
+  id        String   @id @default(cuid())
+  // sales | marketing | inventory | customer_service | fraud | revenue |
+  // pricing | campaign | banner | email | notification | product_desc |
+  // review | segmentation | demand | trend | recommendation | marketplace
+  module    String
+  prompt    String?
+  status    String   @default("done") // queued | running | done | failed
+  result    String? // generated output
+  createdAt DateTime @default(now())
+
+  @@index([module])
+}
+
+model AiInsight {
+  id        String   @id @default(cuid())
+  module    String
+  title     String
+  body      String
+  severity  String   @default("info") // info | warn | critical
+  metric    String? // optional headline metric
+  createdAt DateTime @default(now())
+
+  @@index([module])
+}
+
+// ── Social commerce: follow graph + shareable collections ──
+model Follow {
+  id         String   @id @default(cuid())
+  userId     String
+  kind       String   @default("seller") // seller | brand | creator
+  targetId   String // sellerId / brand slug / creatorId
+  targetName String?
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, kind, targetId])
+  @@index([userId])
+}
+
+model Collection {
+  id         String   @id @default(cuid())
+  userId     String
+  name       String
+  slug       String   @unique
+  isPublic   Boolean  @default(true)
+  productIds String   @default("") // CSV of product ids
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+// (Live commerce + creator economy removed.)
+
+// ════════════════════════════════════════════════════════════════════════
+//  MONETIZATION — platform settings, subscription plans & payments
+// ════════════════════════════════════════════════════════════════════════
+
+// Admin-controlled key/value configuration store. Powers the per-order
+// platform fee, the global commission default, and master on/off toggles.
+// `value` is JSON-encoded so a single table holds booleans, numbers & objects.
+model AppSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique // e.g. platform_fee, commission, subscriptions_enabled
+  value       String   @default("{}") // JSON-encoded value
+  category    String   @default("system") // system | commerce | monetization
+  description String?
+  updatedBy   String? // admin user id who last changed it
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
+// Seller subscription plans (admin-controlled). Two plans are seeded:
+//   • business_seller — COMPULSORY to publish/sell products
+//   • ai_cogni        — unlocks the AI seller tools
+// Each plan has three billing periods (1 month / 6 months / 1 year).
+model SubscriptionPlan {
+  id            String               @id @default(cuid())
+  key           String               @unique // business_seller | ai_cogni
+  name          String
+  description   String?
+  priceMonthly  Int                  @default(0) // ₹ for 1 month
+  priceHalf     Int                  @default(0) // ₹ for 6 months
+  priceYearly   Int                  @default(0) // ₹ for 1 year
+  features      String               @default("[]") // JSON-encoded string[]
+  enabled       Boolean              @default(true) // master on/off — when false the plan is hidden & not enforced
+  required      Boolean              @default(false) // business_seller = true (gates product publishing)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  subscriptions SellerSubscription[]
+}
+
+// A seller's purchased subscription to a plan (one active row per plan/seller).
+model SellerSubscription {
+  id         String           @id @default(cuid())
+  sellerId   String
+  seller     Seller           @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  planKey    String // business_seller | ai_cogni
+  plan       SubscriptionPlan @relation(fields: [planKey], references: [key])
+  tier       String           @default("yearly") // monthly | half_yearly | yearly
+  status     String           @default("active") // active | expired | cancelled
+  startsAt   DateTime         @default(now())
+  expiresAt  DateTime
+  amountPaid Int              @default(0)
+  couponCode String?
+  paymentId  String?
+  createdAt  DateTime         @default(now())
+
+  @@index([sellerId])
+  @@index([planKey])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+// Payment record for a subscription purchase. Provider is "mock" by default; the
+// PaymentProvider interface lets a real gateway (razorpay) be dropped in.
+model SubscriptionPayment {
+  id              String   @id @default(cuid())
+  sellerId        String
+  planKey         String
+  tier            String
+  provider        String   @default("mock") // mock | razorpay
+  providerRef     String? // gateway payment id (razorpay_payment_id)
+  razorpayOrderId String? // gateway order id (order_xxx) for verification
+  method          String? // card | netbanking | upi | wallet (from gateway)
+  amount          Int      @default(0) // ₹ charged after discount
+  discount        Int      @default(0) // ₹ coupon discount applied
+  couponCode      String?
+  status          String   @default("paid") // created | paid | failed
+  createdAt       DateTime @default(now())
+
+  @@index([sellerId])
+  @@index([razorpayOrderId])
+}
+
+// Pay-before-placing: a customer's cart + computed totals are parked here while
+// a real gateway payment is in flight. On verified payment the actual Order is
+// created from this intent (so unpaid carts never become orders).
+model PaymentIntent {
+  id              String   @id @default(cuid())
+  userId          String
+  kind            String   @default("order") // order (reserved for future use)
+  provider        String   @default("razorpay") // razorpay | sandbox
+  // Client-generated per checkout attempt. A double-clicked "Pay" button, or a
+  // retry after a dropped response, reuses the same gateway order instead of
+  // creating a second one — which is how shoppers get charged twice.
+  idempotencyKey  String?  @unique
+  razorpayOrderId String?  @unique // order_xxx returned by the gateway
+  providerRef     String? // razorpay_payment_id once paid
+  method          String? // card | netbanking | upi | wallet
+  amount          Int      @default(0) // ₹ payable (final total)
+  // Snapshot needed to build the order once paid.
+  itemsJson       String   @default("[]") // JSON of [{productId, qty}]
+  couponCode      String?
+  addressId       String?
+  status          String   @default("created") // created | paid | failed | consumed
+  orderId         String? // set when the Order is created post-payment
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ════════════════════════════════════════════════════════════════════════
+//  ENTERPRISE — Documents/AWB · AIOPS · Threat Response · Observability
+//  (SQLite/Postgres parity: JSON stored as String, enums = plain strings.)
+// ════════════════════════════════════════════════════════════════════════
+
+// ── Documents & shipping (AWB) ──
+
+// A generated enterprise document (invoice/label/note/certificate). The PDF is
+// rendered on demand from this record; QR + barcode encode the verifyHash, and
+// `signature` is an HMAC/crypto signature over the canonical payload.
+model DocumentRecord {
+  id         String   @id @default(cuid())
+  number     String   @unique // e.g. CB-INV-2026-000123, CB-AWB-2026-000045
+  // customer_invoice | seller_invoice | package_invoice | gst_invoice |
+  // credit_note | debit_note | shipping_label | awb_label | return_label |
+  // refund_document | warranty_certificate
+  type       String
+  orderId    String?
+  shipmentId String?
+  userId     String? // customer the doc concerns
+  sellerId   String?
+  title      String   @default("")
+  // Canonical snapshot the PDF + verification portal render from (JSON-encoded).
+  payload    String   @default("{}")
+  verifyHash String   @unique // public lookup key (also encoded in QR/barcode)
+  signature  String   @default("") // crypto/HMAC signature over the payload
+  status     String   @default("issued") // issued | verified | void
+  // Object-storage key of the rendered PDF. Null until first render; the PDF is
+  // then cached so repeat downloads stream bytes instead of re-running PDFKit,
+  // and every download of a given document is byte-identical.
+  pdfKey     String?
+  issuedAt   DateTime @default(now())
+
+  @@index([type])
+  @@index([orderId])
+  @@index([sellerId])
+}
+
+// Shipment / waybill for an order. Drives the AWB + shipping/return labels.
+model Shipment {
+  id           String   @id @default(cuid())
+  awbNumber    String   @unique // e.g. CBAWB0000045
+  orderId      String   @unique
+  sellerId     String?
+  courier      String   @default("CogniShip") // courier partner
+  trackingNo   String   @default("")
+  // From (seller/warehouse) + To (customer) address snapshots (JSON-encoded).
+  fromJson     String   @default("{}")
+  toJson       String   @default("{}")
+  weightGrams  Int      @default(500)
+  lengthCm     Float    @default(20)
+  widthCm      Float    @default(15)
+  heightCm     Float    @default(10)
+  packageType  String   @default("box") // box | envelope | pouch | pallet
+  warehouseId  String   @default("WH-DEL-01")
+  deliveryZone String   @default("Z1")
+  hub          String   @default("DEL/HUB")
+  status       String   @default("created") // created | manifested | in_transit | delivered | rto
+  createdAt    DateTime @default(now())
+
+  @@index([orderId])
+  @@index([status])
+}
+
+// ── AIOPS — periodic monitoring agent report (one row per tick per agent) ──
+model AgentReport {
+  id          String   @id @default(cuid())
+  // system_health | database_guardian | frontend_observer | security_defender |
+  // cyber_attack_detector | payment_guardian | fraud_intelligence |
+  // marketplace_health | log_analyzer | backup_guardian
+  agent       String
+  status      String   @default("healthy") // healthy | degraded | critical
+  healthScore Int      @default(100) // 0..100
+  metrics     String   @default("{}") // JSON-encoded metric bag
+  summary     String   @default("")
+  createdAt   DateTime @default(now())
+
+  @@index([agent])
+  @@index([createdAt])
+}
+
+// Frontend Observer ingest: a JS/runtime error reported by web/admin.
+model FrontendError {
+  id        String   @id @default(cuid())
+  app       String   @default("web") // web | admin
+  kind      String   @default("js_error") // js_error | api_failure | render
+  message   String
+  url       String?
+  meta      String   @default("{}") // JSON (stack, status, etc.)
+  createdAt DateTime @default(now())
+
+  @@index([app])
+  @@index([createdAt])
+}
+
+// A bug reported by a person, as opposed to a FrontendError captured by a
+// handler. The distinction matters: an automated error has a stack trace but no
+// intent, and a human report has intent but usually no stack. This model keeps
+// both — the reporter's account of what they were trying to do, plus whatever
+// the page could capture at the time.
+model BugReport {
+  id     String  @id @default(cuid())
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  title       String
+  description String
+  // What they expected versus what happened. Separate fields because "it
+  // does not work" is the single most common and least actionable report.
+  steps       String?
+  expected    String?
+  actual      String?
+
+  severity String @default("medium") // low | medium | high | critical
+  area     String @default("other")  // checkout | search | account | product | seller | other
+
+  // ── Auto-captured context ──
+  // Filled by the reporter widget so a triager does not have to ask "which
+  // page?" and "which browser?" before they can begin.
+  url        String?
+  userAgent  String?
+  viewport   String?
+  appVersion String?
+  // JSON array of the last few console errors seen on that page.
+  consoleLog String @default("[]")
+  // Object-storage key for an optional screenshot.
+  screenshotKey String?
+
+  // new | triaged | in_progress | resolved | wont_fix | duplicate
+  status     String  @default("new")
+  // Visible to the reporter, unlike internal triage notes.
+  resolution String?
+  duplicateOf String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([severity])
+}
+
+// ── Threat Response Engine ──
+
+// An IP currently blocked by the defense engine (manual or automatic).
+model BlockedIp {
+  id        String    @id @default(cuid())
+  ip        String    @unique
+  reason    String    @default("")
+  level     Int       @default(3) // threat level that triggered the block (1..4)
+  source    String    @default("auto") // auto | manual
+  region    String? // optional region tag
+  expiresAt DateTime? // null = until manually unblocked
+  createdAt DateTime  @default(now())
+
+  @@index([ip])
+}
+
+// A detected threat signal (one row per detection).
+model ThreatEvent {
+  id         String   @id @default(cuid())
+  // sqli | xss | csrf | ddos | bot | brute_force | credential_stuffing |
+  // api_abuse | fraud
+  kind       String
+  level      Int      @default(1) // 1..4 classified severity
+  ip         String?
+  path       String?
+  userAgent  String?
+  detail     String   @default("{}") // JSON evidence
+  action     String   @default("logged") // logged | rate_limited | blocked | isolated | emergency
+  incidentId String?
+  createdAt  DateTime @default(now())
+
+  @@index([kind])
+  @@index([level])
+  @@index([createdAt])
+}
+
+// A correlated security incident (groups related ThreatEvents).
+model SecurityIncident {
+  id         String    @id @default(cuid())
+  title      String
+  level      Int       @default(2)
+  status     String    @default("open") // open | mitigating | contained | resolved
+  summary    String    @default("")
+  eventCount Int       @default(0)
+  blockedIps String    @default("[]") // JSON string[]
+  actions    String    @default("[]") // JSON string[] of actions taken
+  openedAt   DateTime  @default(now())
+  resolvedAt DateTime?
+
+  @@index([status])
+  @@index([level])
+}
+
+// Singleton defense posture (current threat level + emergency mode). One row,
+// id = "default". Mirrored in memory for hot-path middleware decisions.
+model DefenseState {
+  id            String   @id @default("default")
+  threatLevel   Int      @default(1) // 1..4 current marketplace threat level
+  emergencyMode Boolean  @default(false) // L4 — hardened, but marketplace stays ONLINE
+  note          String   @default("")
+  updatedAt     DateTime @updatedAt
+}

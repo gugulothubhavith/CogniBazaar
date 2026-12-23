@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "categories": "श्रेणी",
+    "deals": "डील्स",
+    "new": "नवीन",
+    "sell": "विका",
+    "account": "खाते",
+    "cart": "कार्ट",
+    "wishlist": "इच्छासूची",
+    "orders": "माझे ऑर्डर",
+    "help": "मदत",
+    "signIn": "साइन इन",
+    "signOut": "साइन आउट"
+  },
+  "search": {
+    "placeholder": "उत्पादने, ब्रँड शोधा…"
+  },
+  "product": {
+    "addToCart": "कार्टमध्ये टाका",
+    "buyNow": "आता खरेदी करा",
+    "outOfStock": "स्टॉक नाही",
+    "inStock": "स्टॉकमध्ये"
+  },
+  "cart": {
+    "title": "तुमची कार्ट",
+    "empty": "तुमची कार्ट रिकामी आहे",
+    "total": "एकूण",
+    "checkout": "चेकआउटला जा"
+  },
+  "common": {
+    "loading": "लोड होत आहे…",
+    "save": "जतन करा",
+    "cancel": "रद्द करा",
+    "close": "बंद करा",
+    "search": "शोधा"
+  },
+  "language": {
+    "title": "भाषा निवडा"
+  }
+}

@@ -1,0 +1,275 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ── Light theme ──────────────────────────────────────────────────────────
+     The page is a soft neutral and cards are pure white, not the other way
+     round. The UI leans on translucent surfaces (`bg-card/40`), which is a
+     dark-mode idiom: white at 40% over a white page is invisible, so in light
+     mode every card used to collapse into a bare outline. Tinting the page
+     instead gives those same surfaces something to sit on — the familiar
+     grey-page / white-card marketplace look — without touching a call site. */
+  :root {
+    --background: 240 20% 97.5%;
+    --foreground: 240 12% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 12% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 12% 8%;
+    --primary: 262 83% 52%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 8% 93%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 240 8% 93%;
+    /* 40% lightness on the light page is ≈5.5:1 — comfortably past WCAG AA for
+       body text, where the previous 46% only just cleared it. */
+    --muted-foreground: 240 5% 40%;
+    --accent: 189 94% 43%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 71% 45%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 240 10% 10%;
+    --border: 240 8% 87%;
+    --input: 240 8% 85%;
+    --ring: 262 83% 52%;
+    --radius: 0.85rem;
+  }
+
+  .dark {
+    --background: 240 18% 5%;
+    --foreground: 0 0% 98%;
+    --card: 240 14% 8%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 16% 7%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 262 83% 67%;
+    --primary-foreground: 240 25% 6%;
+    --secondary: 240 6% 13%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 6% 13%;
+    --muted-foreground: 240 5% 65%;
+    --accent: 189 94% 52%;
+    --accent-foreground: 240 25% 6%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
+    --success: 142 69% 48%;
+    --success-foreground: 240 25% 6%;
+    --warning: 38 92% 55%;
+    --warning-foreground: 240 25% 6%;
+    --border: 240 6% 16%;
+    --input: 240 6% 18%;
+    --ring: 262 83% 67%;
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "cv01";
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.28);
+  }
+
+  /* Premium custom scrollbar */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.35) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.3);
+    border: 2px solid transparent;
+    background-clip: content-box;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+    background-clip: content-box;
+  }
+
+  /* Headings read better balanced; long copy reads better pretty */
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Respect reduced-motion globally — kills decorative animation + smooth scroll */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* Lenis smooth scroll */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+}
+
+@layer utilities {
+  .text-aurora {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(120deg, #a78bfa, #f0abfc 42%, #67e8f9);
+  }
+  .bg-aurora {
+    background-image: linear-gradient(135deg, #7c3aed 0%, #db2777 45%, #06b6d4 100%);
+  }
+  .glass {
+    @apply border border-white/10 bg-white/5 backdrop-blur-xl;
+  }
+  .glass-strong {
+    @apply border border-white/15 bg-background/70 backdrop-blur-2xl;
+  }
+  .bg-grid {
+    background-image: linear-gradient(to right, hsl(var(--foreground) / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--foreground) / 0.06) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+  .bg-dot {
+    background-image: radial-gradient(hsl(var(--foreground) / 0.13) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .mask-fade-x {
+    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+  }
+  .mask-fade-b {
+    -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent);
+    mask-image: linear-gradient(to bottom, black 55%, transparent);
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* Layered, premium elevation — softer than a single drop shadow */
+  .shadow-elevated {
+    box-shadow:
+      0 1px 2px hsl(240 12% 4% / 0.06),
+      0 8px 24px -10px hsl(240 12% 4% / 0.18),
+      0 24px 48px -24px hsl(240 12% 4% / 0.22);
+  }
+  .dark .shadow-elevated {
+    box-shadow:
+      0 1px 2px hsl(0 0% 0% / 0.4),
+      0 12px 32px -12px hsl(0 0% 0% / 0.55);
+  }
+
+  /* Animated gradient border via mask compositing (no layout cost) */
+  .border-gradient {
+    position: relative;
+  }
+  .border-gradient::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, hsl(var(--primary) / 0.6), hsl(var(--accent) / 0.5), transparent);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Underline that grows from the left on hover — for nav/links */
+  .link-underline {
+    background-image: linear-gradient(hsl(var(--primary)), hsl(var(--primary)));
+    background-size: 0% 2px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .link-underline:hover {
+    background-size: 100% 2px;
+  }
+
+  /* Grain / noise overlay */
+  .grain::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.4;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+  }
+}
+
+/* ── Admin preview highlighting ──────────────────────────────────────────
+   Applied by components/site/preview-highlight.tsx to elements the operator
+   just changed, and only when the page is loaded with ?preview=1. Never
+   reaches a real shopper.
+
+   `outline` rather than `border`: a border changes the element's box and would
+   shift the very layout the operator is checking. */
+.cb-preview-highlight {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+  animation: cb-preview-pulse 1.6s ease-out 3;
+}
+
+.cb-preview-highlight::after {
+  content: "Changed";
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+  z-index: 30;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+@keyframes cb-preview-pulse {
+  0%   { outline-color: hsl(var(--primary)); }
+  50%  { outline-color: transparent; }
+  100% { outline-color: hsl(var(--primary)); }
+}
+
+/* Respect the OS setting: a pulsing outline is exactly the kind of motion
+   people disable it for. The outline itself stays — it carries the meaning. */
+@media (prefers-reduced-motion: reduce) {
+  .cb-preview-highlight {
+    animation: none;
+  }
+}

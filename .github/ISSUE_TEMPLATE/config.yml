@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security Vulnerability Report
+    url: https://github.com/gugulothubhavith/CogniBazaar/security/advisories/new
+    about: Please report security issues privately via GitHub Security Advisories.
+  - name: Setup & Troubleshooting Guide
+    url: https://github.com/gugulothubhavith/CogniBazaar/blob/main/SETUP.md
+    about: Step-by-step local setup, Docker Compose, database, and troubleshooting help.

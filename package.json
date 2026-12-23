@@ -1,0 +1,64 @@
+{
+  "name": "cognibazaar",
+  "private": true,
+  "version": "0.1.0",
+  "description": "CogniBazaar — the intelligent B2B2C marketplace (storefront, seller portal, admin control plane, API, desktop & mobile).",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20",
+    "npm": ">=10"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace apps/web",
+    "dev:web": "npm run dev --workspace apps/web",
+    "dev:admin": "npm run dev --workspace apps/admin",
+    "dev:api": "npm run dev --workspace apps/api",
+    "build": "npm run build --workspaces --if-present",
+    "start": "npm run start --workspace apps/web",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "lighthouse": "lhci autorun --config=lighthouserc.json",
+    "docker:data": "docker compose up -d postgres redis minio",
+    "docker:down": "docker compose --profile \"*\" down",
+    "docker:logs": "docker compose --profile \"*\" logs -f",
+    "docker:reset": "docker compose --profile \"*\" down -v",
+    "db:seed": "npm run seed --workspace @cognibazaar/db --if-present",
+    "clean": "rimraf \"**/node_modules\" \"**/.next\" \"**/dist\" \"**/.turbo\""
+  },
+  "//overrides": [
+    "Security patches pulled up into transitive dependencies we do not control.",
+    "`npm audit fix` could only reach these by taking Next 15→16, NestJS",
+    "platform-express 10→11 and swagger 10→11 — three framework majors — so the",
+    "patched versions are pinned here instead. Each stays inside a compatible",
+    "range: js-yaml 4.3.1 is the fixed release *within* 4.x, and lodash/postcss",
+    "are same-major. Drop an entry whenever its parent is upgraded for real.",
+    "",
+    "STILL OUTSTANDING, and not fixable this way — both need the parent major:",
+    "  sharp  <0.35.0  (libvips CVEs)  — next pins sharp as an OPTIONAL dep at",
+    "                  ^0.34.3, and npm will not override an optional dep, so",
+    "                  this needs Next 16. Reachable from next/image.",
+    "  multer <=2.1.1  (3x DoS)        — @nestjs/platform-express pins multer to",
+    "                  an exact 2.0.2, which overrides do not displace either.",
+    "                  Needs @nestjs/platform-express 11. Reachable from",
+    "                  POST /api/uploads."
+  ],
+  "overrides": {
+    "postcss": "^8.5.26",
+    "lodash": "^4.18.1",
+    "js-yaml": "^4.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@lhci/cli": "^0.14.0",
+    "@playwright/test": "^1.49.1",
+    "rimraf": "^6.0.1"
+  }
+}

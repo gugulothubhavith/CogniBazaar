@@ -1,0 +1,131 @@
+{
+  "nav": {
+    "categories": "Categories",
+    "deals": "Deals",
+    "new": "New",
+    "sell": "Sell",
+    "rewards": "Rewards",
+    "collections": "Collections",
+    "account": "Account",
+    "cart": "Cart",
+    "wishlist": "Wishlist",
+    "orders": "My orders",
+    "help": "Help",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "search": {
+    "placeholder": "Search for products, brands and more…",
+    "noResults": "Nothing matched “{query}”",
+    "suggestions": "Suggestions",
+    "clear": "Clear search"
+  },
+  "product": {
+    "addToCart": "Add to cart",
+    "buyNow": "Buy now",
+    "outOfStock": "Out of stock",
+    "inStock": "In stock",
+    "onlyLeft": "Only {count} left",
+    "priceHistory": "Price history",
+    "specifications": "Specifications",
+    "reviews": "Reviews",
+    "ratingCount": "{count, plural, =0 {No ratings} one {# rating} other {# ratings}}",
+    "save": "Save {percent}%",
+    "mrp": "MRP",
+    "notifyMe": "Notify me when it's back"
+  },
+  "cart": {
+    "title": "Your cart",
+    "empty": "Your cart is empty",
+    "emptyHint": "Anything you add shows up here.",
+    "subtotal": "Subtotal",
+    "delivery": "Delivery",
+    "platformFee": "Platform fee",
+    "discount": "Discount",
+    "total": "Total",
+    "checkout": "Proceed to checkout",
+    "remove": "Remove",
+    "quantity": "Quantity",
+    "itemCount": "{count, plural, =0 {No items} one {# item} other {# items}}",
+    "freeDelivery": "Free delivery",
+    "couponPlaceholder": "Coupon code",
+    "applyCoupon": "Apply"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "address": "Delivery address",
+    "review": "Review",
+    "payment": "Payment",
+    "done": "Done",
+    "deliverHere": "Deliver here",
+    "payAmount": "Pay {amount}",
+    "addAddress": "Add a new address",
+    "orderSummary": "Order summary",
+    "placingOrder": "Placing your order…",
+    "orderPlaced": "Order placed",
+    "estimateNote": "Your courier will give a delivery estimate once the parcel is collected."
+  },
+  "account": {
+    "title": "My account",
+    "profile": "Profile",
+    "orders": "Orders",
+    "addresses": "Addresses",
+    "wishlist": "Wishlist",
+    "security": "Security",
+    "notifications": "Notifications",
+    "language": "Language",
+    "privacy": "Privacy",
+    "signedInAs": "Signed in as {email}"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signUp": "Create an account",
+    "email": "Email address",
+    "password": "Password",
+    "forgotPassword": "Forgot password?",
+    "continueWith": "Continue with {provider}",
+    "or": "or",
+    "verifyEmail": "Verify your email",
+    "codeSent": "We sent a code to {email}",
+    "resendCode": "Send another code"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "We couldn't reach the server. Check your connection.",
+    "notFound": "We couldn't find that page.",
+    "unauthorized": "Please sign in to continue.",
+    "forbidden": "You don't have access to that.",
+    "validation": "Please check the highlighted fields."
+  },
+  "common": {
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "retry": "Try again",
+    "saved": "Saved",
+    "search": "Search",
+    "filters": "Filters",
+    "sort": "Sort",
+    "apply": "Apply",
+    "clearAll": "Clear all"
+  },
+  "language": {
+    "title": "Select language",
+    "subtitle": "Choose how CogniBazaar speaks to you. Saved to your account, so it follows you across devices.",
+    "current": "Current language",
+    "partial": "Partly translated — untranslated text stays in English."
+  },
+  "offline": {
+    "title": "Connection lost",
+    "retry": "Try again",
+    "checking": "Checking…",
+    "auto": "We’re checking automatically too.",
+    "restored": "Connection restored.",
+    "blocked": "That needs a connection. Try again once you’re back online.",
+    "bannerBody": "You can keep browsing this page, but changes cannot be saved until you are back online.",
+    "dismiss": "Dismiss"
+  }
+}

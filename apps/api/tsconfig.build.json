@@ -1,0 +1,26 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Pinned explicitly rather than inferred. TypeScript derives rootDir from
+    // the longest common directory of its inputs, so adding one .ts file outside
+    // src/ silently relocates the whole output tree — which is what happened
+    // here: `prisma/*.ts` were inputs, the common root became apps/api/, and
+    // `nest build` emitted dist/src/main.js while the Dockerfile CMD and the
+    // `start` script both pointed at dist/main.js. The container crash-looped
+    // with MODULE_NOT_FOUND. Setting rootDir makes the layout independent of
+    // which files happen to be compiled.
+    "rootDir": "src",
+    // Must live inside outDir. Setting rootDir moves TypeScript's default
+    // buildinfo location out of dist/, and nest-cli.json sets deleteOutDir —
+    // so dist/ was wiped while the buildinfo survived, tsc concluded every
+    // output was already up to date, emitted nothing, and `nest start` died on
+    // "Cannot find module dist/main". Keeping it in dist/ ties the two together:
+    // whatever deletes the output also invalidates the cache describing it.
+    "tsBuildInfoFile": "./dist/tsconfig.build.tsbuildinfo"
+  },
+  // The scripts under prisma/ (seed, backfills, sample renderers) are one-off
+  // CLI tools run through tsx and never imported by the server, so they have no
+  // business in the production bundle. They are still typechecked: `npm run
+  // typecheck` uses tsconfig.json, which does include them.
+  "exclude": ["node_modules", "test", "dist", "**/*spec.ts", "prisma"]
+}

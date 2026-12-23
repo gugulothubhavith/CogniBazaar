@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!--
+    CogniBazaar desktop app icon source.
+    Generate platform icons (icon.ico / icon.icns / icon.png + PNG set) with:
+      npm --prefix desktop/windows run icon
+      npm --prefix desktop/mac     run icon
+    (Tauri CLI rasterizes this into src-tauri/icons/. Requires the Rust/Tauri
+    toolchain; prefer a 1024x1024 PNG export if your CLI version rejects SVG.)
+  -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7c3aed" />
+      <stop offset="100%" stop-color="#d946ef" />
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)" />
+  <!-- Stylized "C" mark -->
+  <path
+    d="M690 360a200 200 0 1 0 0 304"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="96"
+    stroke-linecap="round"
+  />
+  <circle cx="690" cy="512" r="52" fill="#ffffff" />
+</svg>

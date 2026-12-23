@@ -1,0 +1,41 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels:
+      - ci
+      - dependencies
+
+  - package-ecosystem: cargo
+    directory: /desktop/windows/src-tauri
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    labels:
+      - desktop
+      - dependencies
+
+  - package-ecosystem: cargo
+    directory: /desktop/mac/src-tauri
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    labels:
+      - desktop
+      - dependencies

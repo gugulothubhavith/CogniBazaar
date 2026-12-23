@@ -1,0 +1,12 @@
+{
+  "name": "@cognibazaar/db",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "CogniBazaar database package — unified PostgreSQL Prisma schema delegation & seed runner.",
+  "scripts": {
+    "seed": "npm run seed --workspace @cognibazaar/api",
+    "generate": "prisma generate --schema ../../apps/api/prisma/schema.prisma",
+    "migrate:deploy": "prisma migrate deploy --schema ../../apps/api/prisma/schema.prisma"
+  }
+}

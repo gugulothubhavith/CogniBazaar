@@ -1,0 +1,16 @@
+{
+  "name": "@cognibazaar/desktop-windows",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "CogniBazaar desktop client for Windows (Tauri shell around the storefront).",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "icon": "tauri icon ../app-icon.svg",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.1.0"
+  }
+}
