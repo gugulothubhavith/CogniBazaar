@@ -12,7 +12,7 @@
     "./format": "./src/format.ts"
   },
   "peerDependencies": {
-    "react": ">=18"
+    "react": "^19.3.1"
   },
   "dependencies": {
     "clsx": "^2.1.1",
